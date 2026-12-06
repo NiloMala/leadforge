@@ -113,3 +113,20 @@ Nada de números, preços, comissões ou funcionalidades inventadas. Não existe
 2. Cada template: screenshots 375/1440, completo e `--minimal`, sem texto vazio, sem JS, sem recurso externo, link de descadastro presente.
 3. Fluxo ponta a ponta no navegador: gerar 3 sites em lote → abrir pré-visualização → editar → publicar → compor mensagem → abrir `wa_url` → marcar enviada → ver visita contada.
 4. Compare os templates com referências de sites profissionais do ramo; **se parecer genérico, refaça**.
+
+---
+
+## C. Ajustes após testes em produção (PRIORIDADE — não perder)
+
+Publiquei em produção, a partir do último commit, correções pequenas em `RadarPage.tsx`, `lib/types.ts` e `style.css`. **Seu working copy ainda não as tem: ao entregar, incorpore-as (não sobrescreva).** Resumo do que mudou, para você reaplicar sobre a sua versão:
+
+1. **Fontes não pode estourar o card** (`style.css`: `.drawer{overflow-x:hidden}.drawer p,.drawer div,.drawer small,.drawer span{overflow-wrap:anywhere}`) e não mostrar JSON cru: exibir `Google Maps (SerpApi)` / `Demonstração` + `license.name`.
+2. **Editar contato:** rótulos em português (Categoria, Site, Telefone, E-mail), nunca as chaves `category/website/...`.
+3. **WhatsApp** (a API agora devolve em toda empresa `phone_kind: 'mobile'|'landline'|'unknown'` e `whatsapp_likely: boolean`; só `mobile` é "provável WhatsApp", **não é confirmação**):
+   - tabela do radar: badge **WhatsApp** quando `whatsapp_likely`;
+   - detalhe da empresa: ao lado do telefone, badge "Celular · provável WhatsApp" ou "Fixo · sem WhatsApp provável";
+   - filtro do radar **WhatsApp → Só celulares** (`GET /companies?whatsapp=1`);
+   - modal de nova pesquisa: campo **WhatsApp** (padrão "Só celulares") enviando `has_whatsapp: true|false|omitido` em `/searches` e `/searches/estimate`; e padrão "Sem site informado".
+4. **Gerar mensagem:** se a empresa não tem celular, `POST /sites/{id}/messages` devolve 422 com `errors.company` explicando (fixo ou sem telefone). Mostre essa mensagem e sugira ligar/e-mail. O site de empresas com fixo não mostra botão de WhatsApp.
+5. **Ainda a fazer (seu):** seletor **Fonte** no modal de nova pesquisa. A API aceita `provider` (`serpapi_maps` = Google Maps real, consome a cota da conta; `demo` = fictício). Padrão do servidor hoje: `serpapi_maps`. Avise na tela que a fonte real consome cota/créditos.
+6. **Categoria:** o campo aceita o segmento (qualquer caixa) **ou texto livre** ("pet shop"); texto livre não vira segmento. Troque o input por uma lista com os segmentos conhecidos + opção "Outro (digitar)".
