@@ -1,5 +1,5 @@
 export type Workspace={slug:string;name:string;is_demo:boolean;role:string;permissions:string[]}
-export type User={id:number;name:string;email:string}
+export type User={id:number;name:string;email:string;is_superadmin?:boolean}
 export type Member={id:number;name:string;email:string;role:{key:string;name:string}}
 export type Session={token:string;user:User;workspaces:Workspace[]}
 export type Page<T>={data:T[];meta:{current_page:number;last_page:number;per_page:number;total:number}}

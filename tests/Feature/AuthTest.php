@@ -64,4 +64,27 @@ class AuthTest extends TestCase
 
         $this->assertCount(1, $login->json('workspaces'));
     }
+
+    public function test_user_changes_own_password_and_other_sessions_are_revoked(): void
+    {
+        [, $owner] = $this->makeWorkspace();
+        $old = $owner->createToken('outro-dispositivo')->plainTextToken;
+        $current = $this->postJson('/api/v1/auth/login', ['email' => $owner->email, 'password' => 'secret-password'])->json('token');
+        $auth = ['Authorization' => "Bearer $current"];
+
+        $this->postJson('/api/v1/auth/password', ['current_password' => 'errada', 'password' => 'nova-senha-forte', 'password_confirmation' => 'nova-senha-forte'], $auth)
+            ->assertStatus(422)->assertJsonValidationErrors('current_password');
+        $this->postJson('/api/v1/auth/password', ['current_password' => 'secret-password', 'password' => 'curta', 'password_confirmation' => 'curta'], $auth)
+            ->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->postJson('/api/v1/auth/password', ['current_password' => 'secret-password', 'password' => 'secret-password', 'password_confirmation' => 'secret-password'], $auth)
+            ->assertStatus(422);
+
+        $this->postJson('/api/v1/auth/password', ['current_password' => 'secret-password', 'password' => 'nova-senha-forte', 'password_confirmation' => 'nova-senha-forte'], $auth)
+            ->assertNoContent();
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.password_changed', 'user_id' => $owner->id]);
+        $this->assertSame(1, $owner->tokens()->count()); // so a sessao atual sobrevive (o token antigo foi revogado)
+        $this->postJson('/api/v1/auth/login', ['email' => $owner->email, 'password' => 'secret-password'])->assertStatus(422);
+        $this->postJson('/api/v1/auth/login', ['email' => $owner->email, 'password' => 'nova-senha-forte'])->assertOk();
+    }
 }

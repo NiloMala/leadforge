@@ -41,6 +41,26 @@ class AuthController extends ApiController
         return response()->json(null, 204);
     }
 
+    /** Troca a propria senha. Encerra as demais sessoes (tokens) do usuario. */
+    public function changePassword(Request $request, AuditLogger $audit): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:10', 'max:128', 'confirmed', 'different:current_password'],
+        ]);
+
+        if (! Hash::check($data['current_password'], $user->password)) {
+            throw ValidationException::withMessages(['current_password' => ['A senha atual esta incorreta.']]);
+        }
+
+        $user->forceFill(['password' => $data['password']])->save();
+        $user->tokens()->where('id', '!=', $request->user()->currentAccessToken()->id)->delete();
+        $audit->record('auth.password_changed', null, [], $user->id);
+
+        return response()->json(null, 204);
+    }
+
     public function me(Request $request): JsonResponse
     {
         $user = $request->user();

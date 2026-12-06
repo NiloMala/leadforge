@@ -94,3 +94,9 @@ Carregando (skeleton), vazio, erro com **tentar de novo**, e sucesso. Botões de
 - Atualize `frontend/README.md` e liste o que ficou de fora.
 - **Não** use dados inventados como se fossem reais, nem em testes visuais que gerem screenshots publicados.
 - Ao terminar, informe: arquivos criados/alterados, como testar e qualquer divergência entre este contrato e o que você encontrou.
+
+## 4. Acréscimo: trocar a própria senha (todos os usuários)
+Novo endpoint, já no ar: **`POST /api/v1/auth/password`** (autenticado). Corpo: `current_password`, `password` (mínimo **10** caracteres, diferente da atual), `password_confirmation`. **204** sem corpo = sucesso; **422** com `errors` por campo (`current_password` incorreta, `password` curta/igual à atual/confirmação diferente); **429** = muitas tentativas (5 por minuto).
+- Crie a página **Alterar senha** acessível pelo menu do usuário (`UserMenu`), para qualquer papel, fora do `/admin` e fora dos workspaces (por exemplo `/conta/senha`).
+- Ao trocar, as **outras** sessões do usuário são encerradas; a atual continua válida. Mostre confirmação de sucesso e limpe os campos.
+- Importante para o primeiro acesso: contas criadas pelo admin nascem com **senha temporária**. Sugira (sem bloquear) a troca no primeiro login, com um aviso discreto no topo do dashboard enquanto o usuário não a trocar na sessão atual.

@@ -31,6 +31,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
+        Route::post('auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:password');
 
         // Operacao da plataforma (somente superadmin; para os demais responde 404).
         Route::prefix('admin')->middleware('superadmin')->group(function () {
