@@ -20,8 +20,50 @@ final class TemplateRegistry
             'negocio-local' => [
                 'name' => 'Negócio local',
                 'description' => 'Template versátil para comércio, serviços, escolas e imobiliárias.',
-                'segments' => ['comercio', 'prestador_servico', 'escola_privada', 'imobiliaria'],
+                'segments' => ['comercio', 'prestador_servico'],
                 'palette' => ['bg' => '#f7f8fb', 'ink' => '#111827', 'accent' => '#2563eb', 'accent_ink' => '#ffffff', 'soft' => '#e8efff'],
+            ],
+            'salao-beleza' => [
+                'name' => 'Salão de beleza e estética',
+                'description' => 'Elegante e acolhedor, foco em agendamento pelo WhatsApp.',
+                'segments' => ['salao_beleza'],
+                'palette' => ['bg' => '#fff7f8', 'ink' => '#2a1620', 'accent' => '#be185d', 'accent_ink' => '#ffffff', 'soft' => '#fde7ef'],
+            ],
+            'pet-shop' => [
+                'name' => 'Pet shop e veterinária',
+                'description' => 'Alegre e amigável, para pet shops, banho e tosa e clínicas veterinárias.',
+                'segments' => ['pet_shop'],
+                'palette' => ['bg' => '#fffaf0', 'ink' => '#1f2a37', 'accent' => '#ea8a00', 'accent_ink' => '#1b1200', 'soft' => '#ffefcf'],
+            ],
+            'academia' => [
+                'name' => 'Academia e esportes',
+                'description' => 'Energético e forte, para academias, estúdios e escolas de esporte.',
+                'segments' => ['academia'],
+                'palette' => ['bg' => '#0c0f14', 'ink' => '#f2f5f9', 'accent' => '#c6f432', 'accent_ink' => '#10140a', 'soft' => '#171c24'],
+            ],
+            'oficina' => [
+                'name' => 'Oficina mecânica',
+                'description' => 'Robusto e confiável, para oficinas, autopeças e estética automotiva.',
+                'segments' => ['oficina_mecanica'],
+                'palette' => ['bg' => '#f3f4f6', 'ink' => '#111827', 'accent' => '#dc2626', 'accent_ink' => '#ffffff', 'soft' => '#e5e7eb'],
+            ],
+            'advocacia' => [
+                'name' => 'Advocacia e contabilidade',
+                'description' => 'Sóbrio e confiável, para escritórios de advocacia, contabilidade e consultoria.',
+                'segments' => ['advocacia_contabilidade'],
+                'palette' => ['bg' => '#f8f7f4', 'ink' => '#1c2430', 'accent' => '#1e3a5f', 'accent_ink' => '#ffffff', 'soft' => '#e9e6df'],
+            ],
+            'escola' => [
+                'name' => 'Escola',
+                'description' => 'Acolhedor e organizado, para escolas, cursos e creches.',
+                'segments' => ['escola_privada'],
+                'palette' => ['bg' => '#f5f9ff', 'ink' => '#14233b', 'accent' => '#2563eb', 'accent_ink' => '#ffffff', 'soft' => '#e0ecff'],
+            ],
+            'imobiliaria' => [
+                'name' => 'Imobiliária',
+                'description' => 'Sofisticado e claro, para imobiliárias e corretores.',
+                'segments' => ['imobiliaria'],
+                'palette' => ['bg' => '#fafaf8', 'ink' => '#17211c', 'accent' => '#0f6b4a', 'accent_ink' => '#ffffff', 'soft' => '#e4efe9'],
             ],
             'barbearia' => [
                 'name' => 'Barbearia',

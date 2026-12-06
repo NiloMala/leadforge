@@ -25,6 +25,8 @@ class SerpApiMapsProvider implements CompanySearchProvider
         'barbearia' => 'barbearia', 'odontologia' => 'dentista', 'clinica' => 'clínica',
         'escola_privada' => 'escola particular', 'restaurante' => 'restaurante',
         'imobiliaria' => 'imobiliária', 'comercio' => 'loja', 'prestador_servico' => 'serviços',
+        'salao_beleza' => 'salão de beleza', 'pet_shop' => 'pet shop', 'academia' => 'academia',
+        'oficina_mecanica' => 'oficina mecânica', 'advocacia_contabilidade' => 'escritório de contabilidade',
     ];
 
     public function key(): string

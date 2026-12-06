@@ -308,7 +308,7 @@ class SiteFactoryTest extends TestCase
 
         Sanctum::actingAs($sales);
         $this->postJson($this->url($ws, 'sites'), ['company_id' => $company->id])->assertCreated();
-        $this->getJson($this->url($ws, 'site-templates'))->assertOk()->assertJsonCount(4, 'data');
+        $this->getJson($this->url($ws, 'site-templates'))->assertOk()->assertJsonCount(11, 'data');
 
         Sanctum::actingAs($designer);
         $this->getJson($this->url($ws, 'sites'))->assertOk();

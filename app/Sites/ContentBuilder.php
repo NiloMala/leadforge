@@ -21,12 +21,19 @@ final class ContentBuilder
         'imobiliaria' => [['Venda', 'Imóveis selecionados e atendimento personalizado.'], ['Locação', 'Encontre o imóvel certo para você.'], ['Avaliação', 'Saiba quanto vale o seu imóvel.']],
         'comercio' => [['Produtos', 'Conheça nossa linha de produtos.'], ['Atendimento', 'Atendimento próximo e rápido.'], ['Encomendas', 'Fale com a gente pelo WhatsApp.']],
         'prestador_servico' => [['Serviços', 'Soluções sob medida para a sua necessidade.'], ['Orçamento', 'Peça um orçamento sem compromisso.'], ['Atendimento', 'Atendimento ágil e transparente.']],
+        'salao_beleza' => [['Cabelo', 'Corte, escova e coloração com atendimento personalizado.'], ['Unhas', 'Manicure e pedicure com cuidado e higiene.'], ['Estética', 'Tratamentos para o seu bem-estar.'], ['Agendamento', 'Reserve o seu horário pelo WhatsApp.']],
+        'pet_shop' => [['Banho e tosa', 'Cuidado e carinho para o seu pet.'], ['Produtos', 'Rações, acessórios e petiscos.'], ['Consultas', 'Atendimento veterinário com hora marcada.'], ['Delivery', 'Peça pelo WhatsApp e receba em casa.']],
+        'academia' => [['Musculação', 'Equipamentos e acompanhamento para o seu objetivo.'], ['Aulas coletivas', 'Atividades para todos os níveis.'], ['Avaliação', 'Conheça o seu ponto de partida.'], ['Planos', 'Consulte as opções de matrícula.']],
+        'oficina_mecanica' => [['Revisão', 'Manutenção preventiva para o seu veículo.'], ['Mecânica geral', 'Diagnóstico e reparo com transparência.'], ['Freios e suspensão', 'Segurança para o seu dia a dia.'], ['Orçamento', 'Peça um orçamento sem compromisso.']],
+        'advocacia_contabilidade' => [['Atendimento', 'Orientação clara para a sua situação.'], ['Consulta inicial', 'Converse sobre o seu caso ou o da sua empresa.'], ['Acompanhamento', 'Suporte contínuo e comunicação direta.'], ['Contato', 'Fale com o escritório pelo WhatsApp.']],
     ];
 
     /** Rotulos de exibicao publica (com acentos); Segments::LABELS e de uso interno da API. */
     private const DISPLAY = [
         'barbearia' => 'Barbearia', 'odontologia' => 'Odontologia', 'clinica' => 'Clínica', 'escola_privada' => 'Escola',
         'restaurante' => 'Restaurante', 'imobiliaria' => 'Imobiliária', 'comercio' => 'Comércio', 'prestador_servico' => 'Serviços',
+        'salao_beleza' => 'Salão de beleza', 'pet_shop' => 'Pet shop', 'academia' => 'Academia',
+        'oficina_mecanica' => 'Oficina mecânica', 'advocacia_contabilidade' => 'Escritório',
     ];
 
     private const TAGLINES = [
@@ -38,6 +45,11 @@ final class ContentBuilder
         'imobiliaria' => 'O imóvel certo, do jeito certo',
         'comercio' => 'Qualidade e bom atendimento na sua região',
         'prestador_servico' => 'Serviço bem feito, do orçamento à entrega',
+        'salao_beleza' => 'Realce a sua beleza com quem entende',
+        'pet_shop' => 'Cuidado de verdade para o seu melhor amigo',
+        'academia' => 'Treine com orientação e constância',
+        'oficina_mecanica' => 'Seu veículo em boas mãos',
+        'advocacia_contabilidade' => 'Orientação clara e atendimento próximo',
     ];
 
     /** @return array<string,mixed> */

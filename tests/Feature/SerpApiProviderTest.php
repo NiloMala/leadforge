@@ -101,9 +101,9 @@ class SerpApiProviderTest extends TestCase
     public function test_free_text_category_is_searched_as_is_without_a_segment(): void
     {
         Http::fake(['serpapi.com/*' => Http::response(['local_results' => [$this->place(1, true)]])]);
-        $rows = (new SerpApiMapsProvider())->search(['city' => 'Campinas', 'category' => 'Pet Shop'], 5);
+        $rows = (new SerpApiMapsProvider())->search(['city' => 'Campinas', 'category' => 'Papelaria'], 5);
         $this->assertNull($rows[0]['segment']);
-        Http::assertSent(fn ($r) => $r['q'] === 'Pet Shop em Campinas');
+        Http::assertSent(fn ($r) => $r['q'] === 'Papelaria em Campinas');
     }
 
     public function test_has_whatsapp_keeps_only_mobile_phones(): void

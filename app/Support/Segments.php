@@ -14,6 +14,11 @@ final class Segments
         'imobiliaria' => 'Imobiliaria',
         'comercio' => 'Comercio',
         'prestador_servico' => 'Prestador de servico',
+        'salao_beleza' => 'Salao de beleza e estetica',
+        'pet_shop' => 'Pet shop e veterinaria',
+        'academia' => 'Academia e esportes',
+        'oficina_mecanica' => 'Oficina mecanica',
+        'advocacia_contabilidade' => 'Advocacia e contabilidade',
     ];
 
     /** @return list<string> */

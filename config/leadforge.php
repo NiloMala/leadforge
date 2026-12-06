@@ -3,6 +3,7 @@
 use App\Services\Providers\DemoCompanyProvider;
 use App\Services\Providers\DemoDiagnosticProvider;
 use App\Services\Providers\SerpApiMapsProvider;
+use App\Services\Providers\WebsiteDiagnosticProvider;
 
 return [
 
@@ -17,7 +18,8 @@ return [
     'default_search_provider' => env('LEADFORGE_SEARCH_PROVIDER', 'demo'),
 
     // Adaptador de diagnostico digital.
-    'diagnostic_provider' => DemoDiagnosticProvider::class,
+    // "web" = diagnostico real e passivo (le a pagina inicial do site); "demo" = achados simulados.
+    'diagnostic_provider' => env('LEADFORGE_DIAGNOSTIC_PROVIDER', 'demo') === 'web' ? WebsiteDiagnosticProvider::class : DemoDiagnosticProvider::class,
 
     // Custos em creditos.
     'costs' => [
@@ -77,6 +79,10 @@ return [
         'missing_cta' => ['site'],
         'missing_seo_metadata' => ['site'],
         'no_online_booking' => ['system', 'automation'],
+        'social_only_presence' => ['site'],
+        'site_unreachable' => ['site'],
+        'no_mobile_viewport' => ['site'],
+        'slow_response' => ['site'],
     ],
 
     'finding_labels' => [
@@ -85,5 +91,9 @@ return [
         'missing_cta' => 'site sem chamada para acao clara',
         'missing_seo_metadata' => 'metadados de SEO ausentes',
         'no_online_booking' => 'sem agendamento online',
+        'social_only_presence' => 'sem site proprio (apenas rede social ou pagina de links)',
+        'site_unreachable' => 'site fora do ar ou com erro',
+        'no_mobile_viewport' => 'site sem adaptacao para celular',
+        'slow_response' => 'site lento',
     ],
 ];
