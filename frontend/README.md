@@ -15,6 +15,15 @@ Configure `VITE_API_URL` com a base completa da API, incluindo `/api/v1`. Em pro
 
 ## Contrato e limites
 
+### Fase 3: Fábrica de Sites
+
+- O módulo **Sites** fica em `/:slug/sites` para quem tem `sites.view`. Criar, editar, publicar, despublicar, remover e compor mensagens exigem `sites.manage`.
+- A geração em lote aceita até 10 empresas; nome e WhatsApp do remetente são lembrados localmente por workspace após o envio. O template automático segue o segmento da empresa. A lista busca pelo subdomínio, conforme a implementação atual de `GET /sites?q=`.
+- A pré-visualização usa `preview_url` em iframe e não entra na contagem de visitas. O botão **Atualizar visitas** consulta a API novamente após uma visita pública. O envio por WhatsApp é manual; o texto pode ser ajustado localmente antes de abrir o link.
+- Na empresa do Radar, **Gerar site** usa `POST /sites` quando há `sites.manage`. **Marcar como não contatar** usa `POST /companies/{id}/opt-out` quando há `companies.manage` e confirma a retirada dos sites do ar.
+- Os templates Blade ficam em `resources/views/sites/templates/`. Os serviços e textos iniciais são sugestões do `ContentBuilder` com base no segmento; revise com a empresa antes de publicar. Não há fotos, avaliações ou horários inventados pelo template. Produção automática de texto, envio automático e domínio próprio não fazem parte desta fase.
+- Gere as 16 capturas e rode a verificação de HTML, largura e WCAG A/AA com `python frontend/tests/render_site_templates.py` na raiz do projeto. As imagens ficam em `docs/site-template-screenshots/`.
+
 ### Fase 2: acesso público, administração e conta
 
 - Sem sessão, `/` exibe a landing e o formulário de solicitação de acesso (`POST /public/access-requests`). Com sessão e workspace, `/` leva ao primeiro dashboard. O envio público não usa token; erros 422 aparecem junto aos campos e 429 pede nova tentativa mais tarde.

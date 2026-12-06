@@ -22,7 +22,9 @@ import {AuditPage} from './features/audit/AuditPage'
 
 const LandingPage=lazy(()=>import('./features/public/LandingPage'))
 const AdminPage=lazy(()=>import('./features/admin/AdminPage'))
-const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,crm:CrmPage,tasks:TasksPage,catalog:CatalogPage,credits:CreditsPage,audit:AuditPage}
+const SitesPage=lazy(()=>import('./features/sites/SitesPage'))
+function SitesRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><SitesPage {...props}/></Suspense>}
+const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,crm:CrmPage,tasks:TasksPage,catalog:CatalogPage,sites:SitesRoute,credits:CreditsPage,audit:AuditPage}
 
 function WorkspaceApp(){
   const {slug=''}=useParams()

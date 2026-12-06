@@ -14,3 +14,5 @@
 .lp-wordmark{display:inline-flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.045em;line-height:1;color:var(--text)}.lp-wordmark b{color:#4b9bff;font-weight:800}
 .logo-full{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.logo-full small{font-size:11px;font-weight:500;letter-spacing:0;color:var(--muted);padding-left:2px}
 .kbd-hint{font:600 11px var(--font);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--panel2);white-space:nowrap}
+
+.drawer{overflow-x:hidden}.drawer p,.drawer div,.drawer small,.drawer span{overflow-wrap:anywhere}

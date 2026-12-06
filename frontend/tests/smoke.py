@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "http://127.0.0.1:5173"
 API = "http://mock.invalid/api/v1"
-ALL = ["dashboard.view", "catalog.view", "catalog.manage", "companies.view", "companies.manage", "searches.run", "intelligence.run", "crm.view", "crm.manage", "credits.view", "audit.view"]
+ALL = ["dashboard.view", "catalog.view", "catalog.manage", "companies.view", "companies.manage", "searches.run", "intelligence.run", "crm.view", "crm.manage", "sites.view", "sites.manage", "credits.view", "audit.view"]
 WORKSPACE = {"slug": "demo", "name": "Operação Demo", "is_demo": True, "role": "owner", "permissions": ALL}
 USER = {"id": 1, "name": "Ana", "email": "ana@example.com"}
 PAGE_META = {"current_page": 1, "last_page": 1, "per_page": 25, "total": 1}
@@ -168,6 +168,139 @@ def phase2(browser):
     assert not errors, errors
     context.close()
 
+def phase3(browser):
+    """Geração em lote, edição, publicação, mensagem e visita com API local."""
+    companies = [{**COMPANY, "id": i, "name": f"Empresa de exemplo {i}", "do_not_contact": False} for i in range(1, 5)]
+    templates = [{"key": "barbearia", "name": "Barbearia", "description": "Escuro", "segments": ["barbearia"], "palette": {"bg": "#0f0f10", "ink": "#fff", "accent": "#d4a24c", "accent_ink": "#111", "soft": "#222"}}]
+    sites = []
+    messages = []
+    captured = []
+    context = browser.new_context(viewport={"width": 375, "height": 812})
+    tab = context.new_page()
+    errors = []
+    tab.on("pageerror", lambda error: errors.append(str(error)))
+    def public_site(route):
+        parsed = urlparse(route.request.url)
+        if parsed.hostname == "sample1.teatende.online" and not parsed.query:
+            sites[0]["views_count"] += 1
+            sites[0]["first_viewed_at"] = "2026-12-06T13:00:00Z"
+            sites[0]["last_viewed_at"] = "2026-12-06T13:00:00Z"
+        route.fulfill(status=200, content_type="text/html", body="<html lang='pt-BR'><title>Prévia</title><body>Site de exemplo</body></html>")
+    context.route("**/*.teatende.online/**", public_site)
+    context.route("**/wa.me/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<html><body>WhatsApp simulado</body></html>"))
+    def handle(route):
+        req = route.request
+        parsed = urlparse(req.url)
+        path = parsed.path.removeprefix("/api/v1")
+        data = req.post_data_json if req.method in ("POST", "PATCH") and req.post_data else None
+        captured.append((req.method, path, data))
+        status, value = 200, None
+        if path == "/auth/login": value = {"token": "site-token", "user": USER, "workspaces": [WORKSPACE]}
+        elif path == "/me": value = {"user": USER, "workspaces": [WORKSPACE]}
+        elif path == "/workspaces/demo/credits": value = CREDITS
+        elif path == "/workspaces/demo/companies": value = page(companies)
+        elif path.startswith("/workspaces/demo/companies/") and path.endswith("/opt-out"):
+            company_id = int(path.split("/")[4])
+            companies[company_id-1]["do_not_contact"] = True
+            for site in sites:
+                if site["company_id"] == company_id: site["status"] = "unpublished"
+            value = companies[company_id-1]
+        elif path.startswith("/workspaces/demo/companies/"): value = companies[int(path.split("/")[4])-1]
+        elif path == "/workspaces/demo/site-templates": value = {"data": templates}
+        elif path == "/workspaces/demo/sites" and req.method == "GET": value = page(sites)
+        elif path == "/workspaces/demo/sites" and req.method == "POST":
+            i = data["company_id"]
+            value = {**sites[0], "id": i, "company_id": i, "company": companies[i-1], "subdomain": f"sample{i}", "url": f"https://sample{i}.teatende.online", "preview_url": f"https://sample{i}.teatende.online/?preview=mock"}
+            sites.append(value)
+            status = 201
+        elif path == "/workspaces/demo/sites/bulk":
+            assert len(data["company_ids"]) == 3
+            for company in (item for item in companies if item["id"] in data["company_ids"]):
+                i = company["id"]
+                sites.append({"id": i, "company_id": i, "company": company, "template_key": "barbearia", "subdomain": f"sample{i}", "status": "draft", "content": {"tagline": "Texto inicial", "about": "Sobre", "cta_label": "Falar", "address": "", "services": [{"title": "Corte", "description": "Descrição"}]}, "sender_name": data.get("sender_name"), "sender_phone": data.get("sender_phone"), "published_at": None, "unpublished_at": None, "views_count": 0, "first_viewed_at": None, "last_viewed_at": None, "url": f"https://sample{i}.teatende.online", "preview_url": f"https://sample{i}.teatende.online/?preview=mock", "created_at": "2026-12-06T12:00:00Z", "updated_at": "2026-12-06T12:00:00Z"})
+            status, value = 201, {"created": sites, "skipped": []}
+        elif path == "/workspaces/demo/sites/1" and req.method == "GET": value = {**sites[0], "messages": messages}
+        elif path == "/workspaces/demo/sites/4" and req.method == "GET": value = {**sites[-1], "messages": []}
+        elif path == "/workspaces/demo/sites/1" and req.method == "PATCH":
+            sites[0].update({k:v for k,v in data.items() if k != "content"})
+            sites[0]["content"].update(data["content"])
+            sites[0]["updated_at"] = "2026-12-06T12:05:00Z"
+            value = sites[0]
+        elif path == "/workspaces/demo/sites/1/publish": sites[0]["status"] = "published"; value = sites[0]
+        elif path == "/workspaces/demo/sites/1/messages" and req.method == "GET": value = {"data": messages}
+        elif path == "/workspaces/demo/sites/4/messages" and req.method == "GET": value = {"data": []}
+        elif path == "/workspaces/demo/sites/1/messages" and req.method == "POST":
+            value = {"id": 1, "variant": data["variant"], "body": "Olá, veja o site. SAIR", "wa_url": "https://wa.me/5511999991234?text=Ol%C3%A1", "status": "draft", "created_at": "2026-12-06T12:10:00Z", "sent_at": None}
+            messages.append(value)
+            status = 201
+        elif path == "/workspaces/demo/sites/1/messages/1/sent": messages[0]["status"] = "sent"; value = messages[0]
+        else: raise AssertionError((req.method, path))
+        route.fulfill(status=status, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(value))
+    tab.route("**/api/v1/**", handle)
+    tab.goto(BASE + "/login")
+    tab.get_by_label("E-mail").fill(USER["email"])
+    tab.get_by_label("Senha").fill("test-password")
+    tab.get_by_role("button", name="Entrar", exact=True).click()
+    tab.goto(BASE + "/demo/sites")
+    tab.get_by_role("heading", name="Sites", exact=True).wait_for()
+    assert tab.get_by_text("Nenhum site nesta seleção").is_visible()
+    axe_check(tab, "sites vazios")
+    tab.get_by_role("button", name="Gerar sites").first.click()
+    modal = tab.locator(".modal")
+    modal.get_by_text("Empresa de exemplo 1").wait_for()
+    axe_check(tab, "gerar sites")
+    for i in range(1, 4):
+        modal.get_by_text(f"Empresa de exemplo {i}").click()
+    modal.get_by_label("Seu nome").fill("Ana")
+    modal.get_by_label("Seu WhatsApp").fill("11999991234")
+    modal.get_by_role("button", name="Gerar 3 site(s)").click()
+    modal.get_by_text("3 criado(s)").wait_for()
+    modal.get_by_role("button", name="Abrir rascunho").first.click()
+    tab.get_by_role("heading", name="Pré-visualização").wait_for()
+    assert tab.locator("iframe").get_attribute("src").endswith("?preview=mock")
+    tab.get_by_role("button", name="Celular").click()
+    assert tab.locator("iframe").evaluate("el => el.style.width") == "390px"
+    axe_check(tab, "detalhe do site")
+    tab.get_by_label("Slogan").fill("Texto revisado")
+    tab.get_by_role("button", name="Salvar alterações").click()
+    tab.get_by_text("Site atualizado.").wait_for()
+    assert sites[0]["content"]["tagline"] == "Texto revisado"
+    tab.get_by_role("button", name="Publicar", exact=True).click()
+    tab.get_by_role("alertdialog").get_by_role("button", name="Confirmar").click()
+    tab.get_by_text("Site publicado.").wait_for()
+    assert sites[0]["status"] == "published"
+    tab.get_by_role("button", name="Compor mensagem").click()
+    tab.get_by_label("Texto para enviar").wait_for()
+    tab.get_by_label("Texto para enviar").fill("Texto editado para envio manual")
+    with context.expect_page() as popup_info:
+        tab.get_by_role("link", name="Abrir no WhatsApp").click()
+    popup = popup_info.value
+    assert "text=Texto%20editado" in popup.url
+    popup.close()
+    tab.get_by_role("button", name="Marcar como enviada").click()
+    tab.get_by_text("Mensagem marcada como enviada.").wait_for()
+    assert messages[0]["status"] == "sent"
+    with context.expect_page() as public_info:
+        tab.get_by_role("link", name="Abrir site", exact=True).click()
+    public_info.value.close()
+    tab.get_by_role("button", name="Atualizar visitas").click()
+    tab.get_by_text("1", exact=True).first.wait_for()
+    assert sites[0]["views_count"] == 1
+    assert any(m == "POST" and path.endswith("/sites/bulk") for m,path,_ in captured)
+    tab.goto(BASE + "/demo/radar")
+    tab.get_by_role("button", name="Detalhes").nth(2).click()
+    drawer = tab.locator(".drawer")
+    drawer.get_by_role("button", name="Marcar como não contatar").click()
+    tab.get_by_role("alertdialog").get_by_role("button", name="Confirmar").click()
+    assert companies[2]["do_not_contact"] and sites[2]["status"] == "unpublished"
+    drawer.get_by_role("button", name="Fechar").click()
+    tab.get_by_role("button", name="Detalhes").nth(3).click()
+    tab.locator(".drawer").get_by_role("button", name="Gerar site").click()
+    tab.get_by_role("heading", name="Empresa de exemplo 4").wait_for()
+    assert any(m == "POST" and path == "/workspaces/demo/sites" and data["company_id"] == 4 for m,path,data in captured)
+    assert not errors, errors
+    context.close()
+
 def response(path, method, query):
     if path == "/auth/login": return {"token": "mock-token", "user": USER, "workspaces": [WORKSPACE]}
     if path == "/me": return {"user": USER, "workspaces": [WORKSPACE]}
@@ -303,8 +436,9 @@ def main():
             tab.screenshot(path=str(ROOT / "tests" / "dashboard-mobile-smoke.png"), full_page=True)
             assert not errors, errors
             phase2(browser)
+            phase3(browser)
             browser.close()
-            print("Smoke OK: fase 1, landing, administração, troca de senha e axe.")
+            print("Smoke OK: fases 1–3, Fábrica de Sites e axe.")
     finally:
         subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
