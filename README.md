@@ -50,9 +50,9 @@ Produção: `php artisan leadforge:workspace:create "Minha Agência" dono@exempl
 Testes: `php artisan test` (SQLite em memória, fila `sync`).
 
 ## Estado de verificação
-Executado com PHP 8.3.37 (portátil, Windows) e Laravel 12: `php artisan test` → **59 testes, 317 asserções, todos passando** (SQLite em memória); `migrate:fresh --seed`, `migrate:rollback` e os dois comandos `leadforge:*` funcionam em SQLite; as 34 rotas carregam.
+Executado com PHP 8.3.37 (portátil, Windows) e Laravel 12: `php artisan test` → **62 testes, 331 asserções, todos passando** (SQLite em memória); `migrate:fresh --seed`, `migrate:rollback` e os dois comandos `leadforge:*` funcionam em SQLite; as 34 rotas carregam.
 
-**Ainda não verificado:** execução em **MariaDB 10.11** (as FKs compostas e os `lockForUpdate` foram testados só em SQLite, que ignora o lock), worker de fila real (`queue:work`; os testes usam fila `sync`), CORS com o front real e testes de concorrência de créditos. Rode `migrate` e a suíte no MariaDB da VPS antes de publicar.
+**Verificado em produção (2026-12-06, `leadforge.teatende.online`):** as 7 migrations rodam em **MariaDB 10.11** (FKs compostas incluídas); login, dashboard e pesquisa com o **worker de fila real** (Supervisor) funcionam de ponta a ponta, com reserva/débito de crédito correto e nenhum job falho; SSL válido; `.env` e `.htaccess` bloqueados. **Ainda não verificado:** a suíte `php artisan test` rodando em MariaDB (a local usa SQLite, que ignora `lockForUpdate`), testes de concorrência de créditos e o E2E do front novo contra a API real.
 
 ## Pendências conhecidas (fora desta entrega)
 - Atribuição de leads por vendedor (hoje o vendedor vê todo o workspace) e visão "carteira própria".

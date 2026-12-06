@@ -9,7 +9,7 @@ Estado verificado da VPS em 2026-12-06 (somente leitura): Ubuntu 22.04, PHP 8.3.
 - DNS no Cloudflare: registro **A** `leadforge` (em `teatende.online`) → `173.212.253.113`, **DNS only** até emitir o SSL; depois Full (strict).
 
 ## 1. Site no CyberPanel
-Domínio `leadforge.teatende.online`, **PHP 8.3**, sem "Create Mail Domain", sem "OpenLiteSpeed + Apache". Emitir SSL (Let's Encrypt). Código em `/home/leadforge.teatende.online/leadforge` e, no vHost Conf:
+Domínio `leadforge.teatende.online`, **PHP 8.3**, sem "Create Mail Domain", sem "OpenLiteSpeed + Apache". Emitir SSL: `cyberpanel issueSSL --domainName leadforge.teatende.online` (o CyberPanel cria antes um certificado autoassinado; com o Cloudflare em laranja o modo Full funciona, mas prefira Full strict depois do Let's Encrypt). Depois de emitir, confira se o `docRoot` do vhost continuou em `$VH_ROOT/leadforge/public`. Código em `/home/leadforge.teatende.online/leadforge` e, no vHost Conf:
 ```
 docRoot  $VH_ROOT/leadforge/public
 ```
@@ -27,14 +27,18 @@ A senha vai só para o `.env` do servidor (`chmod 600`), nunca para o Git, chat 
 ## 3. Código e API
 ```bash
 cd /home/leadforge.teatende.online
-git clone git@github-leadforge:ORG/REPO.git leadforge && cd leadforge
+git clone git@github-leadforge:NiloMala/leadforge.git leadforge && cd leadforge   # cuidado: nao deixe um 'umask 077' ativo, senao os arquivos ficam 700/600 e o site responde 403
 git config --global --add safe.directory $PWD
 composer83 install --no-dev --optimize-autoloader
 cp .env.example .env          # editar (abaixo)
 /usr/local/lsws/lsphp83/bin/php artisan key:generate
 /usr/local/lsws/lsphp83/bin/php artisan migrate --force
 /usr/local/lsws/lsphp83/bin/php artisan db:seed --class=AccessSeeder --force   # papeis/permissoes. NUNCA o db:seed completo em producao
-chown -R USUARIO_SITE:USUARIO_SITE . && chmod -R 775 storage bootstrap/cache && chmod 600 .env
+chown -R USUARIO_SITE:USUARIO_SITE .
+find . -path ./.git -prune -o -type d -exec chmod 755 {} + ; find . -path ./.git -prune -o -type f -exec chmod 644 {} +
+find storage bootstrap/cache -type d -exec chmod 775 {} + ; find storage bootstrap/cache -type f -exec chmod 664 {} + ; chmod 600 .env ; chmod +x artisan
+git config core.fileMode false
+# rode os comandos artisan seguintes como o usuario do site (sudo -u USUARIO_SITE ...), para nao criar logs de root em storage/
 /usr/local/lsws/lsphp83/bin/php artisan config:cache && /usr/local/lsws/lsphp83/bin/php artisan route:cache
 ```
 `.env` de produção:
