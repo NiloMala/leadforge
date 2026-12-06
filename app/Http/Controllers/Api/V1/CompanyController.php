@@ -33,6 +33,8 @@ class CompanyController extends ApiController
             ->when($request->has('is_demo'), fn ($q) => $q->where('is_demo', $request->boolean('is_demo')))
             ->when($request->has('has_website'), fn ($q) => $request->boolean('has_website')
                 ? $q->whereNotNull('website') : $q->whereNull('website'))
+            // Somente celulares (11 digitos com 9 apos o DDD): os que provavelmente tem WhatsApp.
+            ->when($request->has('whatsapp') && $request->boolean('whatsapp'), fn ($q) => $q->whereRaw('length(phone) = 11 and substr(phone, 3, 1) = ?', ['9']))
             ->when($request->query('min_score'), function ($q, $min) {
                 $latest = OpportunityScore::query()->selectRaw('max(id)')->groupBy('company_id');
                 $q->whereIn('id', OpportunityScore::query()->select('company_id')

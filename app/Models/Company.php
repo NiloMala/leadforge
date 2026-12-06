@@ -7,6 +7,18 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Company extends TenantModel
 {
+    protected $appends = ['phone_kind', 'whatsapp_likely'];
+
+    public function getPhoneKindAttribute(): string
+    {
+        return \App\Support\Normalize::phoneKind($this->phone);
+    }
+
+    public function getWhatsappLikelyAttribute(): bool
+    {
+        return $this->phone_kind === 'mobile';
+    }
+
     protected function casts(): array
     {
         return [

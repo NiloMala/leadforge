@@ -226,7 +226,7 @@ class SiteController extends ApiController
         $body = MessageComposer::body($model, $data['variant']);
         $waUrl = MessageComposer::waUrl($model->content['whatsapp'] ?? null, $body);
         if ($waUrl === null) {
-            throw ValidationException::withMessages(['company' => 'A empresa não tem um telefone/WhatsApp válido para receber a mensagem.']);
+            throw ValidationException::withMessages(['company' => 'A empresa não tem um celular com provável WhatsApp (telefone fixo ou ausente). Entre em contato por ligação ou e-mail.']);
         }
 
         $message = $model->messages()->create([

@@ -89,4 +89,32 @@ class SerpApiProviderTest extends TestCase
         $this->expectException(RuntimeException::class);
         (new SerpApiMapsProvider())->search(['city' => 'Campinas'], 5);
     }
+
+    public function test_category_is_case_insensitive_and_free_text_is_not_labeled_as_segment(): void
+    {
+        Http::fake(['serpapi.com/*' => Http::response(['local_results' => [$this->place(1, true)]])]);
+        $rows = (new SerpApiMapsProvider())->search(['city' => 'Caraguatatuba', 'state' => 'SP', 'category' => 'BARBEARIA'], 5);
+        $this->assertSame('barbearia', $rows[0]['segment']);
+        Http::assertSent(fn ($r) => $r['q'] === 'barbearia em Caraguatatuba, SP');
+    }
+
+    public function test_free_text_category_is_searched_as_is_without_a_segment(): void
+    {
+        Http::fake(['serpapi.com/*' => Http::response(['local_results' => [$this->place(1, true)]])]);
+        $rows = (new SerpApiMapsProvider())->search(['city' => 'Campinas', 'category' => 'Pet Shop'], 5);
+        $this->assertNull($rows[0]['segment']);
+        Http::assertSent(fn ($r) => $r['q'] === 'Pet Shop em Campinas');
+    }
+
+    public function test_has_whatsapp_keeps_only_mobile_phones(): void
+    {
+        $landline = ['title' => 'Fixo', 'place_id' => 'f1', 'phone' => '(12) 3883-4340'];
+        $mobile = ['title' => 'Celular', 'place_id' => 'm1', 'phone' => '(12) 99105-5079'];
+        $none = ['title' => 'Sem tel', 'place_id' => 'n1'];
+        Http::fake(['serpapi.com/*' => Http::response(['local_results' => [$landline, $mobile, $none]])]);
+
+        $rows = (new SerpApiMapsProvider())->search(['city' => 'Campinas', 'has_whatsapp' => true], 10);
+
+        $this->assertSame(['Celular'], array_column($rows, 'name'));
+    }
 }

@@ -151,13 +151,14 @@ class SearchController extends ApiController
             'category' => ['nullable', 'string', 'max:60'],
             'keyword' => ['nullable', 'string', 'max:120'],
             'has_website' => ['nullable', 'boolean'],
+            'has_whatsapp' => ['nullable', 'boolean'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('leadforge.search.max_results')],
         ]);
 
         $provider = $this->providers->search($data['provider'] ?? $this->providers->defaultSearchKey());
         $limit = (int) ($data['limit'] ?? config('leadforge.search.default_results'));
         $filters = array_filter(
-            collect($data)->only(['city', 'state', 'category', 'keyword', 'has_website'])->all(),
+            collect($data)->only(['city', 'state', 'category', 'keyword', 'has_website', 'has_whatsapp'])->all(),
             fn ($v) => $v !== null
         );
 

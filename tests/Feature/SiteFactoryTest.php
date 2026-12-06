@@ -324,4 +324,30 @@ class SiteFactoryTest extends TestCase
         $ws->forceFill(['status' => 'suspended'])->save();
         $this->get($site['url'])->assertNotFound();
     }
+
+    public function test_landline_company_gets_no_whatsapp_and_message_is_refused_with_clear_reason(): void
+    {
+        [$ws, $owner] = $this->makeWorkspace();
+        Sanctum::actingAs($owner);
+        $company = $this->barbershop($ws, ['phone' => '(12) 3883-4340']);
+        $site = $this->publishedSite($ws, $company);
+
+        $this->assertNull($site['content']['whatsapp']);
+        $this->assertSame('landline', $site['content']['phone_kind']);
+        $this->postJson($this->url($ws, "sites/{$site['id']}/messages"), ['variant' => 'direct'])
+            ->assertStatus(422)->assertJsonValidationErrors('company');
+        $this->getJson($this->url($ws, "companies/{$company->id}"))->assertOk()->assertJsonPath('phone_kind', 'landline')->assertJsonPath('whatsapp_likely', false);
+    }
+
+    public function test_companies_can_be_filtered_by_whatsapp_likely(): void
+    {
+        [$ws, $owner] = $this->makeWorkspace();
+        Sanctum::actingAs($owner);
+        $this->barbershop($ws, ['name' => 'Celular', 'phone' => '12991055079']);
+        $this->barbershop($ws, ['name' => 'Fixo', 'phone' => '1238834340']);
+        $this->barbershop($ws, ['name' => 'Sem', 'phone' => null]);
+
+        $this->getJson($this->url($ws, 'companies?whatsapp=1'))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Celular')->assertJsonPath('data.0.whatsapp_likely', true);
+        $this->getJson($this->url($ws, 'companies'))->assertOk()->assertJsonCount(3, 'data');
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Services\Providers;
 
 use App\Contracts\CompanySearchProvider;
+use App\Support\Normalize;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -68,14 +69,20 @@ class SerpApiMapsProvider implements CompanySearchProvider
             throw new RuntimeException('A fonte Google Maps nao esta configurada.');
         }
 
-        $segment = (string) ($filters['category'] ?? '');
-        $term = trim((string) ($filters['keyword'] ?? '')) ?: (self::TERMS[$segment] ?? 'empresas');
+        // Categoria: aceita o segmento (qualquer caixa/acento) ou texto livre ("pet shop"). So vira
+        // "segment" da empresa quando e um segmento conhecido; texto livre nunca e rotulado como segmento.
+        $category = trim((string) ($filters['category'] ?? ''));
+        $normalized = str_replace(' ', '_', Normalize::text($category));
+        $segment = isset(self::TERMS[$normalized]) ? $normalized : '';
+        $term = trim((string) ($filters['keyword'] ?? '')) ?: ($segment !== '' ? self::TERMS[$segment] : ($category !== '' ? $category : 'empresas'));
         $city = trim((string) ($filters['city'] ?? ''));
         $state = strtoupper(trim((string) ($filters['state'] ?? '')));
         $query = trim($term.' em '.$city.($state !== '' ? ', '.$state : ''));
         $wantsWebsite = array_key_exists('has_website', $filters) && $filters['has_website'] !== null
             ? filter_var($filters['has_website'], FILTER_VALIDATE_BOOLEAN)
             : null;
+
+        $wantsWhatsapp = array_key_exists('has_whatsapp', $filters) && filter_var($filters['has_whatsapp'], FILTER_VALIDATE_BOOLEAN);
 
         $rows = [];
         $seen = [];
@@ -92,6 +99,9 @@ class SerpApiMapsProvider implements CompanySearchProvider
                 }
                 $website = trim((string) ($place['website'] ?? '')) ?: null;
                 if ($wantsWebsite !== null && ($website !== null) !== $wantsWebsite) {
+                    continue;
+                }
+                if ($wantsWhatsapp && Normalize::phoneKind($place['phone'] ?? null) !== 'mobile') {
                     continue;
                 }
                 $seen[$externalId] = true;

@@ -52,7 +52,8 @@ final class ContentBuilder
             $services[] = ['title' => $title, 'description' => $description];
         }
 
-        $whatsapp = Normalize::phone($company->phone);
+        // WhatsApp so para celular: telefone fixo quase nunca tem WhatsApp e o botao ficaria quebrado.
+        $whatsapp = Normalize::phoneKind($company->phone) === 'mobile' ? Normalize::phone($company->phone) : null;
 
         return [
             'name' => $company->name,
@@ -69,6 +70,7 @@ final class ContentBuilder
             'city' => $company->city,
             'state' => $company->state,
             'phone' => $company->phone,
+            'phone_kind' => Normalize::phoneKind($company->phone),
             'whatsapp' => $whatsapp !== null && strlen($whatsapp) >= 10 ? '55'.$whatsapp : null,
             'email' => $company->email,
             // Somente se existirem dados reais na empresa.

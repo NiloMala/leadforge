@@ -40,6 +40,26 @@ final class Normalize
         return $digits;
     }
 
+    /**
+     * Tipo do telefone brasileiro: mobile (11 digitos, 9 apos o DDD: provavel WhatsApp), landline (10 digitos,
+     * fixo) ou unknown. Nao confirma que o numero tem WhatsApp, so indica se tem chance de ter.
+     */
+    public static function phoneKind(?string $phone): string
+    {
+        $digits = self::phone($phone);
+        if ($digits === null) {
+            return 'unknown';
+        }
+        if (strlen($digits) === 11 && $digits[2] === '9') {
+            return 'mobile';
+        }
+        if (strlen($digits) === 10 && in_array($digits[2], ['2', '3', '4', '5'], true)) {
+            return 'landline';
+        }
+
+        return 'unknown';
+    }
+
     /** CNPJ com 14 digitos ou null. */
     public static function cnpj(?string $cnpj): ?string
     {
