@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Models\Company;
+use App\Models\OpportunityScore;
+use App\Services\AuditLogger;
+use App\Services\CompanyIngestor;
+use App\Services\CsvCompanyImporter;
+use App\Support\Normalize;
+use App\Support\Permissions;
+use App\Support\Segments;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
+
+class CompanyController extends ApiController
+{
+    private const STATUSES = ['new', 'qualified', 'disqualified'];
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_VIEW);
+
+        $query = Company::query()->with('latestScore')->latest('id')
+            ->when($request->query('q'), fn ($q, $term) => $q->where('name', 'like', '%'.$term.'%'))
+            ->when($request->query('city'), fn ($q, $v) => $q->where('city', $v))
+            ->when($request->query('state'), fn ($q, $v) => $q->where('state', strtoupper($v)))
+            ->when($request->query('segment'), fn ($q, $v) => $q->where('segment', $v))
+            ->when($request->query('status'), fn ($q, $v) => $q->where('status', $v))
+            ->when($request->query('source'), fn ($q, $v) => $q->where('source', $v))
+            ->when($request->has('is_demo'), fn ($q) => $q->where('is_demo', $request->boolean('is_demo')))
+            ->when($request->has('has_website'), fn ($q) => $request->boolean('has_website')
+                ? $q->whereNotNull('website') : $q->whereNull('website'))
+            ->when($request->query('min_score'), function ($q, $min) {
+                $latest = OpportunityScore::query()->selectRaw('max(id)')->groupBy('company_id');
+                $q->whereIn('id', OpportunityScore::query()->select('company_id')
+                    ->whereIn('id', $latest)->where('score', '>=', (int) $min));
+            });
+
+        return $this->page($query->paginate($this->perPage($request)));
+    }
+
+    public function show(int $company): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_VIEW);
+
+        return response()->json(Company::query()->with(['sources', 'latestScore'])->findOrFail($company));
+    }
+
+    public function store(Request $request, CompanyIngestor $ingestor, AuditLogger $audit): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:190'],
+            'category' => ['nullable', 'string', 'max:120'],
+            'segment' => ['nullable', Rule::in(Segments::keys())],
+            'website' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', 'max:120'],
+            'state' => ['nullable', 'string', 'size:2'],
+            'cnpj' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        if ($existing = $ingestor->findDuplicate($data, 'manual')) {
+            return response()->json([
+                'message' => 'Ja existe uma empresa correspondente.',
+                'code' => 'duplicate_company',
+                'company_id' => $existing->id,
+            ], 409);
+        }
+
+        $result = $ingestor->ingest($data, 'manual', 'declared', ['name' => 'Cadastro manual', 'storable' => true, 'ttl_days' => null]);
+        $audit->record('company.created', $result['company']);
+
+        return response()->json($result['company'], 201);
+    }
+
+    public function update(Request $request, int $company, AuditLogger $audit): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $model = Company::query()->findOrFail($company);
+        $data = $request->validate([
+            'status' => ['sometimes', Rule::in(self::STATUSES)],
+            'segment' => ['sometimes', 'nullable', Rule::in(Segments::keys())],
+            'category' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'website' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:190'],
+        ]);
+
+        if (array_key_exists('website', $data)) {
+            $data['domain'] = Normalize::domain($data['website']);
+        }
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = Normalize::phone($data['phone']);
+        }
+
+        $model->fill($data)->save();
+        $audit->record('company.updated', $model, ['fields' => array_keys($data)]);
+
+        return response()->json($model->fresh(['sources', 'latestScore']));
+    }
+
+    public function import(Request $request, CsvCompanyImporter $importer): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:'.(int) config('leadforge.import.max_kb')],
+        ]);
+
+        return response()->json($importer->import($request->file('file'), $request->user()->id), 201);
+    }
+}

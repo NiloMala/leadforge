@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Catalogo de permissoes granulares (acao por recurso) e papeis do workspace.
+ * Fonte unica: o AccessSeeder grava isto no banco (roles/permissions/role_permissions).
+ */
+final class Permissions
+{
+    public const DASHBOARD_VIEW = 'dashboard.view';
+    public const CATALOG_VIEW = 'catalog.view';
+    public const CATALOG_MANAGE = 'catalog.manage';
+    public const COMPANIES_VIEW = 'companies.view';
+    public const COMPANIES_MANAGE = 'companies.manage';
+    public const SEARCHES_RUN = 'searches.run';
+    public const INTELLIGENCE_RUN = 'intelligence.run';
+    public const CRM_VIEW = 'crm.view';
+    public const CRM_MANAGE = 'crm.manage';
+    public const CREDITS_VIEW = 'credits.view';
+    public const AUDIT_VIEW = 'audit.view';
+
+    /** @return array<string,string> chave => descricao */
+    public static function labels(): array
+    {
+        return [
+            self::DASHBOARD_VIEW => 'Ver dashboard',
+            self::CATALOG_VIEW => 'Ver catalogo de solucoes',
+            self::CATALOG_MANAGE => 'Gerenciar catalogo de solucoes',
+            self::COMPANIES_VIEW => 'Ver empresas',
+            self::COMPANIES_MANAGE => 'Cadastrar, importar e editar empresas',
+            self::SEARCHES_RUN => 'Executar pesquisas (consome creditos)',
+            self::INTELLIGENCE_RUN => 'Executar diagnosticos e recalcular score (consome creditos)',
+            self::CRM_VIEW => 'Ver oportunidades e tarefas',
+            self::CRM_MANAGE => 'Gerenciar oportunidades, notas e tarefas',
+            self::CREDITS_VIEW => 'Ver creditos e consumo',
+            self::AUDIT_VIEW => 'Ver trilha de auditoria',
+        ];
+    }
+
+    /** @return list<string> */
+    public static function keys(): array
+    {
+        return array_keys(self::labels());
+    }
+
+    /** @return array<string,array{name:string,permissions:list<string>}> */
+    public static function roles(): array
+    {
+        return [
+            'owner' => [
+                'name' => 'Proprietario do workspace',
+                'permissions' => self::keys(),
+            ],
+            'sales_manager' => [
+                'name' => 'Gestor comercial',
+                'permissions' => [
+                    self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::COMPANIES_VIEW, self::COMPANIES_MANAGE,
+                    self::SEARCHES_RUN, self::INTELLIGENCE_RUN, self::CRM_VIEW, self::CRM_MANAGE,
+                    self::CREDITS_VIEW, self::AUDIT_VIEW,
+                ],
+            ],
+            'salesperson' => [
+                'name' => 'Vendedor',
+                'permissions' => [
+                    self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::COMPANIES_VIEW,
+                    self::CRM_VIEW, self::CRM_MANAGE,
+                ],
+            ],
+            'designer' => [
+                'name' => 'Designer/operador',
+                'permissions' => [self::DASHBOARD_VIEW, self::CATALOG_VIEW],
+            ],
+        ];
+    }
+}

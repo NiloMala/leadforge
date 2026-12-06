@@ -1,0 +1,104 @@
+# Implantação do LeadForge na VPS AuroraTech
+
+Padrão da VPS: [VPS_AuroraTech_Padrao_Projetos.md](VPS_AuroraTech_Padrao_Projetos.md) (CyberPanel + OpenLiteSpeed + PHP 8.3 + MariaDB 10.11). **Um único domínio**, como no NetShark: `leadforge.teatende.online`. O Laravel atende `/api/*` e `/up`; o front (React) compilado fica na mesma pasta `public/` e responde a todo o resto. Mesma origem, então **não há CORS**.
+
+Estado verificado da VPS em 2026-12-06 (somente leitura): Ubuntu 22.04, PHP 8.3.33 (`lsphp83`), `composer83` 2.10, MariaDB 10.11, Supervisor instalado, 71 GB livres, 18 sites/serviços já em produção. Nada do LeadForge foi criado lá ainda.
+
+## 0. Antes de tudo
+- Repositório Git privado com o projeto inteiro (backend na raiz, `frontend/` junto) e *deploy key* somente leitura (alias `github-leadforge` em `/root/.ssh/config`, como o NetShark faz).
+- DNS no Cloudflare: registro **A** `leadforge` (em `teatende.online`) → `173.212.253.113`, **DNS only** até emitir o SSL; depois Full (strict).
+
+## 1. Site no CyberPanel
+Domínio `leadforge.teatende.online`, **PHP 8.3**, sem "Create Mail Domain", sem "OpenLiteSpeed + Apache". Emitir SSL (Let's Encrypt). Código em `/home/leadforge.teatende.online/leadforge` e, no vHost Conf:
+```
+docRoot  $VH_ROOT/leadforge/public
+```
+e o handler PHP em `lsphp83`. Descubra o usuário Linux do site com `ls -lah /home` (ex.: `leadXXXX`).
+
+## 2. Banco (um banco e um usuário por sistema)
+```sql
+CREATE DATABASE leadforge CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'leadforge'@'localhost' IDENTIFIED BY 'SENHA_FORTE_GERADA';
+GRANT ALL PRIVILEGES ON leadforge.* TO 'leadforge'@'localhost';
+FLUSH PRIVILEGES;
+```
+A senha vai só para o `.env` do servidor (`chmod 600`), nunca para o Git, chat ou documentos.
+
+## 3. Código e API
+```bash
+cd /home/leadforge.teatende.online
+git clone git@github-leadforge:ORG/REPO.git leadforge && cd leadforge
+git config --global --add safe.directory $PWD
+composer83 install --no-dev --optimize-autoloader
+cp .env.example .env          # editar (abaixo)
+/usr/local/lsws/lsphp83/bin/php artisan key:generate
+/usr/local/lsws/lsphp83/bin/php artisan migrate --force
+/usr/local/lsws/lsphp83/bin/php artisan db:seed --class=AccessSeeder --force   # papeis/permissoes. NUNCA o db:seed completo em producao
+chown -R USUARIO_SITE:USUARIO_SITE . && chmod -R 775 storage bootstrap/cache && chmod 600 .env
+/usr/local/lsws/lsphp83/bin/php artisan config:cache && /usr/local/lsws/lsphp83/bin/php artisan route:cache
+```
+`.env` de produção:
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://leadforge.teatende.online
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_DATABASE=leadforge
+DB_USERNAME=leadforge
+DB_PASSWORD=...
+QUEUE_CONNECTION=database
+CACHE_STORE=database
+SESSION_DRIVER=database
+LEADFORGE_SEARCH_PROVIDER=demo
+```
+O `public/.htaccess` do repositório já faz o roteamento API/SPA e repassa o cabeçalho `Authorization`.
+
+## 4. Front-end (compilado na sua máquina; não há Node na VPS)
+```bash
+cd frontend && npm ci && VITE_API_URL=/api/v1 npm run build
+tar czf - -C dist . | ssh servidor "set -e; cd /home/leadforge.teatende.online/leadforge/public; tar xzf -; chown -R USUARIO_SITE:USUARIO_SITE index.html assets; find assets -type d -exec chmod 755 {} +; find assets -type f -exec chmod 644 {} +; chmod 644 index.html"
+```
+(`VITE_API_URL=/api/v1` é relativo de propósito: mesma origem.) Os arquivos do front não vão para o Git; ficam fora do controle de versão como no NetShark.
+
+## 5. Fila (obrigatório)
+Pesquisas e diagnósticos são assíncronos: **sem worker ficam eternamente em `queued`**.
+```ini
+; /etc/supervisor/conf.d/leadforge-worker.conf
+[program:leadforge-worker]
+command=/usr/local/lsws/lsphp83/bin/php /home/leadforge.teatende.online/leadforge/artisan queue:work --sleep=3 --tries=3 --timeout=120
+user=USUARIO_SITE
+autostart=true
+autorestart=true
+stopasgroup=true
+stdout_logfile=/var/log/leadforge-worker.log
+```
+`supervisorctl reread && supervisorctl update`. Após cada deploy: `php artisan queue:restart`.
+
+## 6. Primeiro workspace
+```bash
+/usr/local/lsws/lsphp83/bin/php artisan leadforge:workspace:create "Minha Agencia" dono@exemplo.com
+/usr/local/lsws/lsphp83/bin/php artisan leadforge:credits:grant minha-agencia 100
+```
+A senha temporária do dono é impressa uma única vez: guarde e troque.
+
+## 7. Atualizações
+```bash
+cd /home/leadforge.teatende.online/leadforge && git pull
+composer83 install --no-dev --optimize-autoloader
+/usr/local/lsws/lsphp83/bin/php artisan migrate --force
+/usr/local/lsws/lsphp83/bin/php artisan config:cache && /usr/local/lsws/lsphp83/bin/php artisan route:cache
+/usr/local/lsws/lsphp83/bin/php artisan queue:restart
+curl -s -o /dev/null -w '%{http_code}\n' https://leadforge.teatende.online/up
+```
+Se o front mudou, repita a seção 4.
+
+## 8. Checklist
+- [ ] `APP_DEBUG=false`; `.env` com `chmod 600`; `https://leadforge.teatende.online/.env` retorna 404
+- [ ] SSL válido; Cloudflare em Full (strict)
+- [ ] `/up` = 200; `/` abre o login; `/api/v1/me` sem token = 401 (JSON)
+- [ ] Worker ativo (`supervisorctl status`); teste: uma pesquisa pela tela chega a `succeeded`
+- [ ] `php artisan test` rodado em **MariaDB** de homologação (a suíte local usa SQLite)
+- [ ] Backup: incluir o banco `leadforge` no `/opt/backups/backup.sh`
+- [ ] Regra de WAF no Cloudflare limitando tentativas em `POST /api/v1/auth/login` (a API já limita a 5/min por e-mail+IP)
+- [ ] Provedores reais só depois de contrato/licença e de implementar proteção SSRF no diagnóstico real (`demo` é fictício)

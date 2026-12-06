@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Providers;
+
+use App\Support\Permissions;
+use App\Tenancy\CurrentWorkspace;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // A tabela de tokens (personal_access_tokens) esta nas migrations do projeto.
+        $this->app->scoped(CurrentWorkspace::class);
+    }
+
+    public function boot(): void
+    {
+        // Uma Gate por permissao, avaliada contra o papel do usuario NO workspace atual.
+        foreach (Permissions::keys() as $permission) {
+            Gate::define($permission, fn ($user) => app(CurrentWorkspace::class)->can($permission));
+        }
+
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
+            ->by(strtolower((string) $request->input('email')).'|'.$request->ip()));
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
+            ->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+    }
+}
