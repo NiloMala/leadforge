@@ -3,11 +3,14 @@ import {Link} from 'react-router-dom'
 import {useForm} from 'react-hook-form'
 import {zodResolver} from '@hookform/resolvers/zod'
 import {z} from 'zod'
-import {ArrowRight,Building2,CheckCircle2,ClipboardList,Layers3,LockKeyhole,Menu,Search,ShieldCheck,Wallet,Workflow,Zap} from 'lucide-react'
+import {ArrowRight,Brain,Building2,CheckCircle2,ClipboardList,Handshake,Layers3,LockKeyhole,Menu,Monitor,PlayCircle,RefreshCw,Rocket,Search,ShieldCheck,Sparkles,Wallet,Workflow,Zap} from 'lucide-react'
 import {api,ApiError,message} from '../../lib/api'
 import {engineColors,engineIcons} from '../../lib/modules'
-import {Badge,StatCard} from '../../components/ui'
+import {Badge} from '../../components/ui'
+import {Wordmark} from './Logo'
+import {PreviewMock} from './PreviewMock'
 import './landing.css'
+import './landing-hero.css'
 
 const schema=z.object({name:z.string().trim().min(2,'Informe seu nome com ao menos 2 caracteres.').max(120),email:z.email('Informe um e-mail válido.').max(190),company:z.string().trim().min(2,'Informe o nome da empresa.').max(160),phone:z.string().max(40).optional(),message:z.string().max(2000).optional(),website:z.string().max(255).optional()})
 type Form=z.infer<typeof schema>
@@ -21,13 +24,68 @@ function AccessForm(){
   return <form className="access-form" noValidate onSubmit={submit}><div className="grid-2"><div className="field"><label htmlFor="access-name">Nome *</label><input id="access-name" className="input" autoComplete="name" {...register('name')} aria-invalid={!!errors.name}/>{errors.name&&<span className="field-error">{errors.name.message}</span>}</div><div className="field"><label htmlFor="access-email">E-mail *</label><input id="access-email" className="input" type="email" autoComplete="email" {...register('email')} aria-invalid={!!errors.email}/>{errors.email&&<span className="field-error">{errors.email.message}</span>}</div><div className="field"><label htmlFor="access-company">Empresa *</label><input id="access-company" className="input" autoComplete="organization" {...register('company')} aria-invalid={!!errors.company}/>{errors.company&&<span className="field-error">{errors.company.message}</span>}</div><div className="field"><label htmlFor="access-phone">Telefone</label><input id="access-phone" className="input" type="tel" autoComplete="tel" {...register('phone')} aria-invalid={!!errors.phone}/>{errors.phone&&<span className="field-error">{errors.phone.message}</span>}</div></div><div className="field"><label htmlFor="access-message">Conte sobre sua operação (opcional)</label><textarea id="access-message" className="textarea" rows={4} {...register('message')} aria-invalid={!!errors.message}/>{errors.message&&<span className="field-error">{errors.message.message}</span>}</div><input {...register('website')} name="website" className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true"/><div className="access-form-footer"><p className="subtle">Responderemos pelo e-mail informado.</p><button className="btn btn-primary" disabled={isSubmitting}>{isSubmitting?'Enviando…':'Enviar solicitação'} <ArrowRight size={16}/></button></div>{failure&&<p className="field-error" role="alert">{failure}</p>}</form>
 }
 
-const steps=[{icon:Search,title:'Encontrar empresas',text:'Pesquise no radar ou importe uma lista em CSV. A deduplicação ajuda a revisar cadastros semelhantes.'},{icon:ShieldCheck,title:'Diagnosticar',text:'Consulte o score, a cobertura da análise e as evidências da presença digital.'},{icon:Layers3,title:'Recomendar soluções',text:'Relacione achados a soluções disponíveis no catálogo da sua agência.'},{icon:Workflow,title:'Acompanhar vendas',text:'Organize oportunidades no funil, registre tarefas, notas e histórico.'}]
+const steps=[
+  {icon:Search,title:'Encontrar empresas',text:'Pesquise no radar ou importe uma lista em CSV. A deduplicação ajuda a revisar cadastros semelhantes.'},
+  {icon:ShieldCheck,title:'Diagnosticar',text:'Consulte o score, a cobertura da análise e as evidências da presença digital.'},
+  {icon:Layers3,title:'Recomendar soluções',text:'Relacione achados a soluções disponíveis no catálogo da sua agência.'},
+  {icon:Workflow,title:'Acompanhar vendas',text:'Organize oportunidades no funil, registre tarefas, notas e histórico.'},
+]
 
-export default function LandingPage(){const [menu,setMenu]=useState(false);useEffect(()=>{document.documentElement.dataset.theme='dark'},[]);return <div className="landing"><a className="skip-link" href="#conteudo">Ir para o conteúdo</a><header className="landing-top"><div className="landing-top-inner"><a className="landing-brand" href="#inicio" aria-label="LeadForge, voltar ao início"><Zap fill="currentColor" size={28}/>LeadForge</a><nav id="landing-navigation" className={menu?'open':''} aria-label="Seções da página"><a href="#como-funciona" onClick={()=>setMenu(false)}>Como funciona</a><a href="#motores" onClick={()=>setMenu(false)}>Motores</a><a href="#custos" onClick={()=>setMenu(false)}>Controle de custos</a><a href="#seguranca" onClick={()=>setMenu(false)}>Segurança</a></nav><div className="landing-top-actions"><Link className="btn" to="/login">Entrar</Link><a className="btn btn-primary" href="#solicitar-acesso">Solicitar acesso</a><button className="btn landing-nav-toggle" aria-label="Seções da página" aria-expanded={menu} aria-controls="landing-navigation" onClick={()=>setMenu(v=>!v)}><Menu size={18}/></button></div></div></header>
-  <main id="conteudo"><section className="landing-hero" id="inicio"><div className="landing-hero-copy"><div className="landing-kicker"><span className="landing-dot"/>Prospecção e operação comercial</div><h1>Da empresa encontrada à oportunidade acompanhada.</h1><p>O LeadForge reúne pesquisa de empresas, diagnóstico digital, catálogo de soluções e CRM para agências e prestadores de serviços digitais.</p><div className="landing-hero-actions"><a className="btn btn-primary" href="#solicitar-acesso">Solicitar acesso <ArrowRight size={18}/></a><Link className="btn" to="/login">Entrar</Link></div><p className="landing-hero-note">As fontes de empresas disponíveis hoje são de demonstração.</p></div><div className="landing-hero-art" aria-hidden="true"><span className="landing-beam"/><span className="landing-orbit landing-orbit-one"/><span className="landing-orbit landing-orbit-two"/><Zap size={96} strokeWidth={1.2}/></div></section>
-  <section className="landing-preview-section" aria-labelledby="preview-title"><div className="landing-section-intro"><div><h2 id="preview-title">Uma visão para decidir o próximo passo</h2><p>Pesquise, avalie e acompanhe cada oportunidade no mesmo fluxo.</p></div><Badge tone="warning">Exemplo ilustrativo com dados fictícios</Badge></div><div className="landing-preview panel"><div className="landing-preview-sidebar"><span className="landing-brand"><Zap size={20} fill="currentColor"/>LeadForge</span><span className="landing-preview-active">Visão geral</span><span>Radar de empresas</span><span>Inteligência comercial</span><span>CRM</span></div><div className="landing-preview-main"><div className="landing-preview-title"><b>Painel comercial</b><span>Workspace de demonstração</span></div><div className="landing-preview-stats"><StatCard label="Empresas" value="—" icon={Building2}/><StatCard label="Oportunidades" value="—" icon={Workflow}/><StatCard label="Créditos" value="—" icon={Wallet}/></div><div className="landing-preview-panels"><div className="panel panel-pad"><h3>Score e cobertura</h3><div className="preview-placeholder"><span className="preview-line"/><span className="preview-line short"/></div><p className="subtle">Análises com evidências e nível de cobertura.</p></div><div className="panel panel-pad"><h3>Funil comercial</h3><div className="preview-stage">Contato <span/></div><div className="preview-stage">Qualificação <span/></div><div className="preview-stage">Conclusão <span/></div></div></div></div></div></section>
-  <section className="landing-section" id="como-funciona"><div className="landing-section-intro"><div><h2>Como funciona</h2><p>Um processo simples, apoiado pelas ferramentas já disponíveis.</p></div></div><div className="landing-steps">{steps.map((step,i)=><article className="landing-step" key={step.title}><div className="landing-step-number">{String(i+1).padStart(2,'0')}</div><step.icon size={25}/><h3>{step.title}</h3><p>{step.text}</p></article>)}</div></section>
-  <section className="landing-section" id="motores"><div className="landing-section-intro"><div><h2>Três motores, um caminho de evolução</h2><p>Comece pela prospecção. As próximas etapas estão identificadas com clareza.</p></div></div><div className="landing-engines">{(['Prospecção','Produção','Recorrência'] as const).map((name)=>{const Icon=engineIcons[name];return <article className="landing-engine panel" key={name} style={{'--engine-color':engineColors[name]} as React.CSSProperties}><div className="landing-engine-icon"><Icon size={25}/></div><div className="row between"><h3>{name}</h3><Badge tone={name==='Prospecção'?'success':'warning'}>{name==='Prospecção'?'Disponível':'Em breve'}</Badge></div><p>{name==='Prospecção'?'Radar, diagnóstico, recomendações e CRM para organizar as vendas.':name==='Produção'?'O catálogo já organiza soluções; novos fluxos de produção ainda serão desenvolvidos.':'Recursos para receitas contínuas estão planejados para uma fase futura.'}</p></article>})}</div></section>
-  <section className="landing-section landing-split" id="custos"><div><div className="landing-section-symbol"><Wallet size={27}/></div><h2>Controle de custos antes de executar</h2><p>Pesquisas e diagnósticos consomem créditos. A pesquisa mostra uma estimativa e o saldo antes da confirmação. O saldo reservado é ajustado ao consumo real após a operação.</p></div><div className="landing-detail-list"><div><CheckCircle2 size={19}/><span>Estimativa visível antes da pesquisa</span></div><div><CheckCircle2 size={19}/><span>Reserva do saldo durante o processamento</span></div><div><CheckCircle2 size={19}/><span>Histórico de movimentações e consumo</span></div></div></section>
-  <section className="landing-section landing-split" id="seguranca"><div><div className="landing-section-symbol"><LockKeyhole size={27}/></div><h2>Espaços separados e ações rastreáveis</h2><p>Cada agência trabalha em seu workspace. Papéis e permissões definem o acesso, e a trilha de auditoria registra ações relevantes.</p></div><div className="landing-detail-list"><div><Building2 size={19}/><span>Dados isolados por workspace</span></div><div><ShieldCheck size={19}/><span>Permissões por perfil</span></div><div><ClipboardList size={19}/><span>Trilha de auditoria</span></div></div></section>
-  <section className="landing-access" id="solicitar-acesso"><div><h2>Solicitar acesso</h2><p>Conte quem você é e como sua agência trabalha. Entraremos em contato pelo e-mail informado.</p></div><div className="panel panel-pad"><AccessForm/></div></section></main><footer className="landing-footer"><span>© LeadForge</span><Link to="/login">Entrar</Link></footer></div>}
+const checklist=[
+  {text:'Prospecção inteligente de empresas'},
+  {text:'Diagnóstico e recomendações com evidências'},
+  {text:'Criação de sites e sistemas sob demanda',soon:true},
+  {text:'CRM, propostas, contratos e assinaturas',soon:'propostas: em breve'},
+]
+
+const ecosystem=[
+  {icon:Search,color:'#38bdf8',label:['Encontrar','empresas']},
+  {icon:Brain,color:'#22d3ee',label:['Identificar','necessidades']},
+  {icon:Monitor,color:'#38a1ff',label:['Criar','demonstrações'],soon:true},
+  {icon:Handshake,color:'#37d48e',label:['Negociar','e fechar']},
+  {icon:Rocket,color:'#4b8dff',label:['Implantar','a solução'],soon:true},
+  {icon:RefreshCw,color:'#37d48e',label:['Gerar','recorrência'],soon:true},
+]
+
+export default function LandingPage(){
+  const [menu,setMenu]=useState(false)
+  useEffect(()=>{document.documentElement.dataset.theme='dark'},[])
+  const close=()=>setMenu(false)
+  return <div className="landing">
+    <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <header className="landing-top"><div className="landing-top-inner">
+      <a className="landing-brand" href="#inicio" aria-label="LeadForge, voltar ao início"><Wordmark size={27}/><span className="landing-tagline">Inteligência Comercial e<br/>Soluções Digitais</span></a>
+      <nav id="landing-navigation" className={menu?'open':''} aria-label="Seções da página">
+        <a href="#inicio" className="active" onClick={close}>Início</a><a href="#como-funciona" onClick={close}>Como funciona</a><a href="#motores" onClick={close}>Motores</a><a href="#custos" onClick={close}>Controle de custos</a><a href="#seguranca" onClick={close}>Segurança</a>
+      </nav>
+      <div className="landing-top-actions"><Link className="btn lp-btn-outline" to="/login">Entrar</Link><a className="btn lp-btn-green" href="#solicitar-acesso">Começar agora <ArrowRight size={16}/></a><button className="btn landing-nav-toggle" aria-label="Seções da página" aria-expanded={menu} aria-controls="landing-navigation" onClick={()=>setMenu(v=>!v)}><Menu size={18}/></button></div>
+    </div></header>
+
+    <main id="conteudo">
+      <section className="lp-hero" id="inicio">
+        <div className="lp-hero-copy">
+          <div className="lp-pill"><Sparkles size={15}/>Prospecção + Vendas + Soluções Digitais</div>
+          <h1>Transforme prospecção<br/>em <span className="lp-accent">receita recorrente</span></h1>
+          <p className="lp-lede">Encontre empresas, diagnostique a presença digital delas, recomende as soluções certas do seu catálogo e acompanhe cada oportunidade até o fechamento, em uma única plataforma.</p>
+          <ul className="lp-checks">{checklist.map(item=><li key={item.text}><CheckCircle2 size={26} fill="currentColor" stroke="#071328"/><span>{item.text}{item.soon&&<em className="lp-soon">{item.soon===true?'em breve':item.soon}</em>}</span></li>)}</ul>
+          <div className="lp-cta-row"><a className="btn lp-btn-green lp-btn-lg" href="#solicitar-acesso">Começar agora <ArrowRight size={20}/></a><a className="btn lp-btn-outline lp-btn-lg" href="#ecossistema"><PlayCircle size={22}/>Ver demonstração</a></div>
+          <ul className="lp-trust"><li><LockKeyhole size={16}/>Acesso por solicitação</li><li><ShieldCheck size={16}/>Dados isolados por workspace</li><li><Zap size={16}/>Custos sob controle</li></ul>
+        </div>
+        <div className="lp-hero-art"><PreviewMock/><p className="lp-caption"><Badge tone="warning">Exemplo ilustrativo com dados fictícios</Badge></p></div>
+      </section>
+
+      <section className="lp-ecosystem" id="ecossistema" aria-labelledby="ecosystem-title">
+        <h2 id="ecosystem-title"><span/>Um ecossistema completo para vender, entregar e escalar soluções digitais<span/></h2>
+        <ul className="lp-eco-grid">{ecosystem.map(item=><li key={item.label.join(' ')} className={`lp-eco-card${item.soon?' soon':''}`}><item.icon size={44} strokeWidth={1.6} color={item.color}/><span>{item.label[0]}<br/>{item.label[1]}</span>{item.soon&&<em>em breve</em>}</li>)}</ul>
+        <p className="lp-eco-note">Prospecção, diagnóstico, recomendações e CRM estão disponíveis hoje. As fontes de empresas são de demonstração.</p>
+      </section>
+
+      <section className="landing-section" id="como-funciona"><div className="landing-section-intro"><div><h2>Como funciona</h2><p>Um processo simples, apoiado pelas ferramentas já disponíveis.</p></div></div><div className="landing-steps">{steps.map((step,i)=><article className="landing-step" key={step.title}><div className="landing-step-number">{String(i+1).padStart(2,'0')}</div><step.icon size={25}/><h3>{step.title}</h3><p>{step.text}</p></article>)}</div></section>
+      <section className="landing-section" id="motores"><div className="landing-section-intro"><div><h2>Três motores, um caminho de evolução</h2><p>Comece pela prospecção. As próximas etapas estão identificadas com clareza.</p></div></div><div className="landing-engines">{(['Prospecção','Produção','Recorrência'] as const).map(name=>{const Icon=engineIcons[name];return <article className="landing-engine panel" key={name} style={{'--engine-color':engineColors[name]} as React.CSSProperties}><div className="landing-engine-icon"><Icon size={25}/></div><div className="row between"><h3>{name}</h3><Badge tone={name==='Prospecção'?'success':'warning'}>{name==='Prospecção'?'Disponível':'Em breve'}</Badge></div><p>{name==='Prospecção'?'Radar, diagnóstico, recomendações e CRM para organizar as vendas.':name==='Produção'?'O catálogo já organiza soluções; novos fluxos de produção ainda serão desenvolvidos.':'Recursos para receitas contínuas estão planejados para uma fase futura.'}</p></article>})}</div></section>
+      <section className="landing-section landing-split" id="custos"><div><div className="landing-section-symbol"><Wallet size={27}/></div><h2>Controle de custos antes de executar</h2><p>Pesquisas e diagnósticos consomem créditos. A pesquisa mostra uma estimativa e o saldo antes da confirmação. O saldo reservado é ajustado ao consumo real após a operação.</p></div><div className="landing-detail-list"><div><CheckCircle2 size={19}/><span>Estimativa visível antes da pesquisa</span></div><div><CheckCircle2 size={19}/><span>Reserva do saldo durante o processamento</span></div><div><CheckCircle2 size={19}/><span>Histórico de movimentações e consumo</span></div></div></section>
+      <section className="landing-section landing-split" id="seguranca"><div><div className="landing-section-symbol"><LockKeyhole size={27}/></div><h2>Espaços separados e ações rastreáveis</h2><p>Cada agência trabalha em seu workspace. Papéis e permissões definem o acesso, e a trilha de auditoria registra ações relevantes.</p></div><div className="landing-detail-list"><div><Building2 size={19}/><span>Dados isolados por workspace</span></div><div><ShieldCheck size={19}/><span>Permissões por perfil</span></div><div><ClipboardList size={19}/><span>Trilha de auditoria</span></div></div></section>
+      <section className="landing-access" id="solicitar-acesso"><div><h2>Solicitar acesso</h2><p>Conte quem você é e como sua agência trabalha. Entraremos em contato pelo e-mail informado.</p></div><div className="panel panel-pad"><AccessForm/></div></section>
+    </main>
+    <footer className="landing-footer"><Wordmark size={20}/><span>© LeadForge</span><Link to="/login">Entrar</Link></footer>
+  </div>
+}

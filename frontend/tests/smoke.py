@@ -78,7 +78,7 @@ def phase2(browser):
         route.fulfill(status=status, content_type="application/json", headers={"Access-Control-Allow-Origin": "*", "X-Request-Id": "mock-2"}, body="" if status == 204 else json.dumps(value))
     tab.route("**/api/v1/**", handle)
     tab.goto(BASE + "/")
-    tab.get_by_role("heading", name="Da empresa encontrada à oportunidade acompanhada.").wait_for()
+    tab.get_by_role("heading", name="Transforme prospecção").wait_for()
     assert tab.get_by_text("Exemplo ilustrativo com dados fictícios").is_visible()
     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth"), "landing com rolagem horizontal a 375 px"
     axe_check(tab, "landing 375 px")
