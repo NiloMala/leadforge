@@ -20,8 +20,10 @@ Configure `VITE_API_URL` com a base completa da API, incluindo `/api/v1`. Em pro
 - A tela de créditos é somente leitura. Não existem notificações, ajuda, mapa ou compra de créditos na API atual.
 - O CRM carrega até 100 oportunidades por página no Kanban. Use a próxima página para acessar as demais.
 - A API serializa relações em `snake_case`: o front usa `latest_score` e `match_company`. O filtro `min_score` foi verificado por teste automatizado no back-end (considera o score mais recente de cada empresa).
-- Não há endpoint de estimativa para diagnóstico; o custo (1 crédito) fica em `auditCost`. `GET /members` existe na API para os seletores de responsável (hoje o front ainda pede o ID numérico).
+- Não há endpoint de estimativa para diagnóstico; o custo (1 crédito) fica em `auditCost`. Os seletores de responsável usam `GET /members`.
 
 ## Verificação
 
-`npm run build` valida TypeScript e gera a SPA. `python tests/smoke.py` roda um teste de navegação com um mock local do contrato. Para esse teste, instale `playwright` para Python (`pip install playwright`) e tenha o Chrome no caminho indicado no script.
+`npm run build` valida TypeScript e gera a SPA. `python tests/smoke.py` testa os fluxos com mock local e verifica regras WCAG A/AA com axe-core. Instale `playwright` para Python (`pip install playwright`) e tenha o Chrome no caminho indicado no script.
+
+`python tests/real_api_smoke.py` testa login, catálogo, CSV paginado, oportunidade e tarefa contra o Laravel. Antes de executá-lo, inicie a API em `127.0.0.1:8001` com `APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE` apontando para uma base temporária migrada e semeada, `QUEUE_CONNECTION=sync` e `FRONTEND_URLS=http://127.0.0.1:5173`. Inicie o Vite em `127.0.0.1:5173` com `VITE_API_URL=http://127.0.0.1:8001/api/v1`. O teste cria registros nessa base temporária.

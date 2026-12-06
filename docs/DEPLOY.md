@@ -59,7 +59,9 @@ O `public/.htaccess` do repositório já faz o roteamento API/SPA e repassa o ca
 cd frontend && npm ci && VITE_API_URL=/api/v1 npm run build
 tar czf - -C dist . | ssh servidor "set -e; cd /home/leadforge.teatende.online/leadforge/public; tar xzf -; chown -R USUARIO_SITE:USUARIO_SITE index.html assets; find assets -type d -exec chmod 755 {} +; find assets -type f -exec chmod 644 {} +; chmod 644 index.html"
 ```
-(`VITE_API_URL=/api/v1` é relativo de propósito: mesma origem.) Os arquivos do front não vão para o Git; ficam fora do controle de versão como no NetShark.
+(`VITE_API_URL=/api/v1` é relativo de propósito: mesma origem. No Git Bash do Windows use `MSYS_NO_PATHCONV=1` antes do comando, senão `/api/v1` vira `C:/Program Files/Git/api/v1` dentro do bundle; confira com `grep -c "Program Files" dist/assets/*.js`, que deve dar 0.)
+
+**DNS do domínio `teatende.online`:** hoje existe um curinga `*.teatende.online` apontando para a Vercel, herança de um fluxo antigo. **Decisão: os sites de demonstração das empresas NÃO sairão pela Vercel; serão servidos pela própria VPS.** O registro A específico `leadforge` → IP da VPS tem precedência sobre qualquer curinga, então o LeadForge não depende dessa limpeza. Quando o módulo de produção de sites for construído, o curinga passa a apontar para a VPS (A `*` → IP, com proxy do Cloudflare) e um vHost curinga serve `/home/.../sites/{slug}/` por subdomínio, com certificado de origem do Cloudflare. Antes de apontar o curinga para a VPS, confirme qual é o vHost padrão do OpenLiteSpeed, para que um subdomínio inexistente nunca caia na aplicação de outro sistema. Na fábrica de sites, reserve nomes de subdomínio que nunca podem ser gerados: `leadforge`, `hub`, `app`, `api`, `www` e os dos demais sistemas.
 
 ## 5. Fila (obrigatório)
 Pesquisas e diagnósticos são assíncronos: **sem worker ficam eternamente em `queued`**.

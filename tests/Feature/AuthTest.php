@@ -46,6 +46,15 @@ class AuthTest extends TestCase
         $this->getJson($this->url($workspace, 'dashboard'))->assertStatus(401);
     }
 
+    public function test_unauthenticated_request_without_accept_header_is_401_json_not_500(): void
+    {
+        // Sem "Accept: application/json" (curl, navegador, monitoramento) nao pode redirecionar para um login inexistente.
+        $response = $this->call('GET', '/api/v1/me');
+
+        $response->assertStatus(401);
+        $this->assertStringContainsString('application/json', (string) $response->headers->get('Content-Type'));
+    }
+
     public function test_workspaces_listing_only_contains_own_memberships(): void
     {
         [, $ownerA] = $this->makeWorkspace('Alfa');

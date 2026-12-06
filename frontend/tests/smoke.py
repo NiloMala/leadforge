@@ -45,6 +45,7 @@ def response(path, method, query):
         return {"data": rows, "links": {}, "meta": {"current_page": number, "last_page": 2, "per_page": 25, "total": 26}}
     if path == "/searches/estimate": return {"estimated_credits": 2, "available_credits": 12, "provider": {"key": "demo", "label": "Demonstração", "is_demo": True}}
     if path == "/pipelines": return [{"id": 1, "name": "Padrão", "is_default": True, "stages": [STAGE]}]
+    if path == "/members": return {"data": [{"id": 1, "name": "Ana", "email": "ana@example.com", "role": {"key": "owner", "name": "Proprietária"}}]}
     if path == "/opportunities": return page([OPPORTUNITY])
     if path == "/opportunities/1": return OPPORTUNITY
     if path == "/tasks": return page([TASK])
@@ -129,7 +130,7 @@ def main():
             crm_a11y = tab.evaluate("async () => (await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']}})).violations.map(v => ({id:v.id, nodes:v.nodes.map(n=>n.target)}))")
             assert not crm_a11y, crm_a11y
             drawer.get_by_label("Origem").fill("indicacao")
-            drawer.get_by_label("Responsável (ID)").fill("1")
+            drawer.get_by_label("Responsável").select_option("1")
             drawer.get_by_label("Fechamento previsto").fill("2026-12-20")
             drawer.get_by_role("button", name="Salvar alterações").click()
             tab.get_by_text("Oportunidade atualizada.").wait_for()
