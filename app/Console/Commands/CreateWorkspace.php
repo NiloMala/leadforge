@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 class CreateWorkspace extends Command
 {
-    protected $signature = 'leadforge:workspace:create {name : Nome do workspace} {owner_email : E-mail do proprietario} {--owner-name= : Nome (se o usuario nao existir)}';
+    protected $signature = 'leadforge:workspace:create {name : Nome do workspace} {owner_email : E-mail do proprietario} {--owner-name= : Nome (se o usuario nao existir)} {--superadmin : Marca o proprietario como superadministrador da plataforma}';
 
     protected $description = 'Cria um workspace com funil padrao e define o proprietario (cria o usuario se necessario).';
 
@@ -26,6 +26,11 @@ class CreateWorkspace extends Command
                 'email' => $email,
                 'password' => $password,
             ]);
+        }
+
+        if ($this->option('superadmin') && ! $user->is_superadmin) {
+            $user->forceFill(['is_superadmin' => true])->save();
+            $this->info("{$email} marcado como superadministrador.");
         }
 
         $workspace = $provisioner->create((string) $this->argument('name'), $user);
