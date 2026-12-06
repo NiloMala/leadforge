@@ -2,6 +2,7 @@
 
 use App\Services\Providers\DemoCompanyProvider;
 use App\Services\Providers\DemoDiagnosticProvider;
+use App\Services\Providers\SerpApiMapsProvider;
 
 return [
 
@@ -12,7 +13,7 @@ return [
     */
     'search_providers' => [
         'demo' => DemoCompanyProvider::class,
-    ],
+    ] + (env('SERPAPI_KEY') ? ['serpapi_maps' => SerpApiMapsProvider::class] : []),
     'default_search_provider' => env('LEADFORGE_SEARCH_PROVIDER', 'demo'),
 
     // Adaptador de diagnostico digital.
