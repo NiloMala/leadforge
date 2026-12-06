@@ -12,6 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function () {
+            // Sites de proposta: servidos por Host ({subdominio}.teatende.online), sem sessao/cookies.
+            \Illuminate\Support\Facades\Route::middleware([])->group(base_path('routes/sites.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([

@@ -19,6 +19,8 @@ final class Permissions
     public const CRM_MANAGE = 'crm.manage';
     public const CREDITS_VIEW = 'credits.view';
     public const AUDIT_VIEW = 'audit.view';
+    public const SITES_VIEW = 'sites.view';
+    public const SITES_MANAGE = 'sites.manage';
 
     /** @return array<string,string> chave => descricao */
     public static function labels(): array
@@ -35,6 +37,8 @@ final class Permissions
             self::CRM_MANAGE => 'Gerenciar oportunidades, notas e tarefas',
             self::CREDITS_VIEW => 'Ver creditos e consumo',
             self::AUDIT_VIEW => 'Ver trilha de auditoria',
+            self::SITES_VIEW => 'Ver sites e mensagens de abordagem',
+            self::SITES_MANAGE => 'Gerar, publicar e despublicar sites; compor mensagens de abordagem',
         ];
     }
 
@@ -57,19 +61,19 @@ final class Permissions
                 'permissions' => [
                     self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::COMPANIES_VIEW, self::COMPANIES_MANAGE,
                     self::SEARCHES_RUN, self::INTELLIGENCE_RUN, self::CRM_VIEW, self::CRM_MANAGE,
-                    self::CREDITS_VIEW, self::AUDIT_VIEW,
+                    self::CREDITS_VIEW, self::AUDIT_VIEW, self::SITES_VIEW, self::SITES_MANAGE,
                 ],
             ],
             'salesperson' => [
                 'name' => 'Vendedor',
                 'permissions' => [
                     self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::COMPANIES_VIEW,
-                    self::CRM_VIEW, self::CRM_MANAGE,
+                    self::CRM_VIEW, self::CRM_MANAGE, self::SITES_VIEW, self::SITES_MANAGE,
                 ],
             ],
             'designer' => [
                 'name' => 'Designer/operador',
-                'permissions' => [self::DASHBOARD_VIEW, self::CATALOG_VIEW],
+                'permissions' => [self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::SITES_VIEW, self::SITES_MANAGE],
             ],
         ];
     }

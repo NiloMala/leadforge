@@ -1,6 +1,7 @@
 # API (Laravel) e SPA (React) no mesmo dominio.
 #   /api/*, /up        -> Laravel (index.php)
 #   arquivos reais     -> servidos como estao (assets/ do SPA)
+#   *.teatende.online  -> Laravel (sites de proposta, por Host); exceto o host do painel
 #   qualquer outro     -> index.html do SPA (rotas do navegador, ex.: /login, /meu-workspace/crm)
 # O index.html e a pasta assets/ vem de "npm run build" (frontend/dist) e sao copiados para esta pasta no deploy.
 
@@ -10,6 +11,12 @@ RewriteEngine On
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 RewriteRule ^(api|up)(/|$) index.php [L]
+
+# Sites de proposta: qualquer host que NAO seja o do painel e renderizado pelo Laravel (404 se nao existir).
+# Ajuste o host se o painel mudar de dominio.
+RewriteCond %{HTTP_HOST} !^leadforge\.teatende\.online(:[0-9]+)?$ [NC]
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+RewriteRule ^ index.php [L]
 
 RewriteRule ^$ index.html [L]
 

@@ -108,3 +108,15 @@ Se o front mudou, repita a seção 4.
 - [ ] Backup: incluir o banco `leadforge` no `/opt/backups/backup.sh`
 - [ ] Regra de WAF no Cloudflare limitando tentativas em `POST /api/v1/auth/login` (a API já limita a 5/min por e-mail+IP)
 - [ ] Provedores reais só depois de contrato/licença e de implementar proteção SSRF no diagnóstico real (`demo` é fictício)
+
+## Sites de proposta (`*.teatende.online`) — fábrica de sites
+
+Os sites gerados pela plataforma são servidos **pelo próprio Laravel**, por Host (`{subdominio}.teatende.online`), sem Vercel.
+
+1. **DNS (Cloudflare):** o registro curinga `*` de `teatende.online` deve ser `A → 173.212.253.113` (proxied), **não** o CNAME antigo da Vercel. Subdomínios já existentes (barbeiros, n8n, etc.) continuam como estão: registros específicos têm prioridade sobre o curinga.
+2. **OpenLiteSpeed:** adicionar `*.teatende.online` como alias do vhost `leadforge.teatende.online` (`vhAliases`/`Domain Alias` no vhost do CyberPanel) e reiniciar (`lswsctrl restart`). Hosts que já têm vhost próprio não são afetados.
+3. **SSL:** o certificado Let's Encrypt atual cobre só `leadforge.teatende.online`. Para o curinga, usar **Cloudflare SSL "Full"** (origem com certificado autoassinado/Origin CA aceito) ou um certificado curinga por DNS-01 / Cloudflare Origin CA (`*.teatende.online`) instalado no vhost.
+4. **`.env` (opcional):** `LEADFORGE_SITES_DOMAIN=teatende.online`, `LEADFORGE_APP_HOST=leadforge.teatende.online`.
+5. **Após o deploy:** `php artisan migrate --force` e `php artisan db:seed --class=AccessSeeder --force` (concede `sites.view/manage` aos papéis; idempotente) e `php artisan config:clear`.
+6. **Subdomínios reservados** (nunca viram site): lista em `config/leadforge.php` → `sites.reserved_subdomains` (inclui os sistemas existentes). Mantenha-a atualizada ao criar novos subdomínios fora desta aplicação.
+7. **Regra de Host no `public/.htaccess`:** qualquer host diferente de `leadforge.teatende.online`/localhost vai ao Laravel (404 se não houver site).

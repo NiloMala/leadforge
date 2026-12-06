@@ -15,10 +15,11 @@ use App\Http\Controllers\Api\V1\PipelineController;
 use App\Http\Controllers\Api\V1\PublicAccessRequestController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\SiteController;
 use App\Http\Controllers\Api\V1\TaskController;
 use Illuminate\Support\Facades\Route;
 
-foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest'] as $param) {
+foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest', 'site', 'message'] as $param) {
     Route::pattern($param, '[0-9]+');
 }
 
@@ -84,6 +85,22 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('tasks', [TaskController::class, 'index']);
             Route::post('tasks', [TaskController::class, 'store']);
             Route::patch('tasks/{task}', [TaskController::class, 'update']);
+
+            // Fabrica de sites (motor Producao)
+            Route::get('site-templates', [SiteController::class, 'templates']);
+            Route::get('sites', [SiteController::class, 'index']);
+            Route::post('sites', [SiteController::class, 'store']);
+            Route::post('sites/bulk', [SiteController::class, 'bulk']);
+            Route::get('sites/{site}', [SiteController::class, 'show']);
+            Route::patch('sites/{site}', [SiteController::class, 'update']);
+            Route::delete('sites/{site}', [SiteController::class, 'destroy']);
+            Route::post('sites/{site}/regenerate', [SiteController::class, 'regenerate']);
+            Route::post('sites/{site}/publish', [SiteController::class, 'publish']);
+            Route::post('sites/{site}/unpublish', [SiteController::class, 'unpublish']);
+            Route::get('sites/{site}/messages', [SiteController::class, 'messages']);
+            Route::post('sites/{site}/messages', [SiteController::class, 'composeMessage']);
+            Route::post('sites/{site}/messages/{message}/sent', [SiteController::class, 'markSent']);
+            Route::post('companies/{company}/opt-out', [SiteController::class, 'optOut']);
 
             Route::get('members', [MemberController::class, 'index']);
 

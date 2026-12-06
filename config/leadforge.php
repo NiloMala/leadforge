@@ -23,6 +23,26 @@ return [
         'audit_credits' => 1,
     ],
 
+    /*
+    | Fabrica de sites (motor Producao). Os sites de proposta sao servidos por esta mesma aplicacao em
+    | {subdominio}.{sites_domain}. app_host e o host do painel/API (nunca e tratado como site).
+    */
+    'sites' => [
+        'domain' => env('LEADFORGE_SITES_DOMAIN', 'teatende.online'),
+        'app_host' => env('LEADFORGE_APP_HOST', 'leadforge.teatende.online'),
+        'scheme' => env('LEADFORGE_SITES_SCHEME', 'https'),
+        'default_template' => 'negocio-local',
+        // Subdominios que NUNCA podem virar site (sistemas ja existentes e nomes de infraestrutura).
+        'reserved_subdomains' => [
+            'www', 'app', 'api', 'admin', 'painel', 'mail', 'smtp', 'ftp', 'webmail', 'hub', 'evo', 'n8n',
+            'gestao', 'php', 'webhook', 'ftth', 'barberflow', 'clinigest', 'odontogest', 'sistemaescola',
+            'spartan', 'sys-netshark', 'netshark', 'leadforge', 'login', 'conta', 'static', 'assets', 'cdn',
+            'ns1', 'ns2', 'status', 'blog', 'docs', 'suporte', 'ajuda', 'teatende',
+        ],
+        'bot_user_agents' => '/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|headless|monitor|uptime/i',
+        'visit_dedupe_minutes' => 30,
+    ],
+
     'search' => [
         'max_results' => 50,
         'default_results' => 20,

@@ -11,6 +11,8 @@ class Company extends TenantModel
     {
         return [
             'is_demo' => 'boolean',
+            'do_not_contact' => 'boolean',
+            'do_not_contact_at' => 'datetime',
             'rating' => 'float',
             'review_count' => 'integer',
             'verified_at' => 'datetime',
