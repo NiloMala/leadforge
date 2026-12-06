@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminAccessRequestController;
+use App\Http\Controllers\Api\V1\Admin\AdminOverviewController;
+use App\Http\Controllers\Api\V1\Admin\AdminWorkspaceController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CompanyController;
@@ -9,21 +12,37 @@ use App\Http\Controllers\Api\V1\IntelligenceController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OpportunityController;
 use App\Http\Controllers\Api\V1\PipelineController;
+use App\Http\Controllers\Api\V1\PublicAccessRequestController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\TaskController;
 use Illuminate\Support\Facades\Route;
 
-foreach (['product', 'company', 'search', 'result', 'opportunity', 'task'] as $param) {
+foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest'] as $param) {
     Route::pattern($param, '[0-9]+');
 }
 
 Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
+    // Landing page publica: solicitar acesso (sem login; limite por IP).
+    Route::post('public/access-requests', [PublicAccessRequestController::class, 'store'])->middleware('throttle:access-request');
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
+
+        // Operacao da plataforma (somente superadmin; para os demais responde 404).
+        Route::prefix('admin')->middleware('superadmin')->group(function () {
+            Route::get('overview', [AdminOverviewController::class, 'show']);
+            Route::get('workspaces', [AdminWorkspaceController::class, 'index']);
+            Route::post('workspaces', [AdminWorkspaceController::class, 'store']);
+            Route::get('workspaces/{managedWorkspace}', [AdminWorkspaceController::class, 'show']);
+            Route::patch('workspaces/{managedWorkspace}', [AdminWorkspaceController::class, 'update']);
+            Route::post('workspaces/{managedWorkspace}/credits', [AdminWorkspaceController::class, 'grantCredits']);
+            Route::get('access-requests', [AdminAccessRequestController::class, 'index']);
+            Route::patch('access-requests/{accessRequest}', [AdminAccessRequestController::class, 'update']);
+        });
 
         Route::prefix('workspaces/{workspace}')->middleware('workspace')->group(function () {
             Route::get('dashboard', [DashboardController::class, 'show']);

@@ -28,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
             ->by(strtolower((string) $request->input('email')).'|'.$request->ip()));
 
+        // Formulario publico da landing: 5 envios por hora por IP.
+        RateLimiter::for('access-request', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
     }

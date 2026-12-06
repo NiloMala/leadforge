@@ -29,7 +29,7 @@ class AuthController extends ApiController
 
         return response()->json([
             'token' => $user->createToken('api')->plainTextToken,
-            'user' => $user->only(['id', 'name', 'email']),
+            'user' => self::presentUser($user),
             'workspaces' => self::workspacesFor($user),
         ]);
     }
@@ -46,9 +46,15 @@ class AuthController extends ApiController
         $user = $request->user();
 
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email']),
+            'user' => self::presentUser($user),
             'workspaces' => self::workspacesFor($user),
         ]);
+    }
+
+    /** @return array<string,mixed> */
+    public static function presentUser(User $user): array
+    {
+        return $user->only(['id', 'name', 'email']) + ['is_superadmin' => (bool) $user->is_superadmin];
     }
 
     /** @return list<array<string,mixed>> */

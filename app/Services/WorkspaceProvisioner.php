@@ -59,6 +59,31 @@ final class WorkspaceProvisioner
         });
     }
 
+    /**
+     * Cria o workspace e o proprietario (cria o usuario com senha temporaria se ele nao existir).
+     *
+     * @return array{workspace: Workspace, owner: User, temporary_password: ?string}
+     */
+    public function createWithOwner(string $name, string $ownerEmail, ?string $ownerName = null): array
+    {
+        return DB::transaction(function () use ($name, $ownerEmail, $ownerName) {
+            $email = Str::lower(trim($ownerEmail));
+            $owner = User::query()->where('email', $email)->first();
+            $password = null;
+
+            if (! $owner) {
+                $password = Str::password(16, symbols: false);
+                $owner = User::create([
+                    'name' => $ownerName ?: Str::before($email, '@'),
+                    'email' => $email,
+                    'password' => $password,
+                ]);
+            }
+
+            return ['workspace' => $this->create($name, $owner), 'owner' => $owner, 'temporary_password' => $password];
+        });
+    }
+
     public function addMember(Workspace $workspace, User $user, string $roleKey): Membership
     {
         $role = Role::query()->where('key', $roleKey)->firstOrFail();
