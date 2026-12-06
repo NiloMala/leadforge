@@ -94,12 +94,15 @@ final class WorkspaceProvisioner
         );
     }
 
+    /** Slugs que colidiriam com rotas do SPA (/admin, /login...) ou da infraestrutura. */
+    public const RESERVED_SLUGS = ['admin', 'conta', 'login', 'logout', 'api', 'up', 'assets', 'public', 'leadforge', 'app', 'www', 'workspace', 'workspaces'];
+
     private function uniqueSlug(string $name): string
     {
         $base = Str::slug($name) ?: 'workspace';
         $slug = $base;
         $n = 2;
-        while (Workspace::query()->where('slug', $slug)->exists()) {
+        while (in_array($slug, self::RESERVED_SLUGS, true) || Workspace::query()->where('slug', $slug)->exists()) {
             $slug = $base.'-'.$n++;
         }
 

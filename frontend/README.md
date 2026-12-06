@@ -15,6 +15,16 @@ Configure `VITE_API_URL` com a base completa da API, incluindo `/api/v1`. Em pro
 
 ## Contrato e limites
 
+### Fase 2: acesso público, administração e conta
+
+- Sem sessão, `/` exibe a landing e o formulário de solicitação de acesso (`POST /public/access-requests`). Com sessão e workspace, `/` leva ao primeiro dashboard. O envio público não usa token; erros 422 aparecem junto aos campos e 429 pede nova tentativa mais tarde.
+- `/admin` consulta `/me` e só abre quando `user.is_superadmin === true`. O painel mostra contagens da plataforma, workspaces, créditos e solicitações, conforme os endpoints `/admin/*`. O superadministrador sem workspace pode voltar ao app pela tela de conta sem workspace em `/`.
+- A senha temporária retornada na criação do workspace aparece somente no diálogo de conclusão, com opção de copiar. Ao fechar, o componente descarta a senha. Créditos usam `Idempotency-Key`; a suspensão de workspace exige confirmação.
+- Qualquer usuário autenticado pode abrir `/conta/senha` pelo menu. O sucesso de `POST /auth/password` limpa os campos e indica que as outras sessões foram encerradas.
+- O dashboard sugere a troca de senha após o login até que ela seja alterada na sessão atual. A API não informa se a senha é temporária; por isso o aviso é uma sugestão para todos, sem bloqueio.
+- A prévia da landing é identificada como exemplo ilustrativo com dados fictícios. Produção e Recorrência permanecem marcadas como “Em breve”; fontes reais de empresas e esses fluxos ainda não fazem parte do produto atual.
+- No domínio único, configure `VITE_API_URL=/api/v1` no build. O servidor deve entregar `index.html` também em `/admin`, `/conta/senha` e nas rotas dos workspaces. O favicon SVG está em `public/favicon.svg`.
+
 - Login e workspaces vêm de `/auth/login` e `/me`. O token permanece em memória e `sessionStorage`.
 - Custos de pesquisa vêm de `/searches/estimate`. O diagnóstico custa 1 crédito conforme `config/leadforge.php`; o contrato atual não possui endpoint de estimativa para diagnóstico. Se o custo no servidor mudar, atualize `auditCost` em `src/features/intelligence/IntelligencePage.tsx`.
 - A tela de créditos é somente leitura. Não existem notificações, ajuda, mapa ou compra de créditos na API atual.

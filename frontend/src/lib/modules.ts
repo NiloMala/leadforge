@@ -1,4 +1,4 @@
-import {Activity,Building2,LayoutDashboard,Layers3,ListTodo,Search,ShieldCheck,Wallet,Workflow} from 'lucide-react'
+import {Activity,Building2,LayoutDashboard,Layers3,ListTodo,Repeat2,Search,ShieldCheck,Wallet,Workflow} from 'lucide-react'
 export const modules=[
   {id:'dashboard',engine:'Visão geral',label:'Dashboard',permission:'dashboard.view',route:'dashboard',icon:LayoutDashboard},
   {id:'radar',engine:'Prospecção',label:'Radar de empresas',permission:'companies.view',route:'radar',icon:Building2},
@@ -9,6 +9,7 @@ export const modules=[
   {id:'credits',engine:'Administração',label:'Créditos e consumo',permission:'credits.view',route:'credits',icon:Wallet},
   {id:'audit',engine:'Administração',label:'Auditoria',permission:'audit.view',route:'audit',icon:ShieldCheck},
 ] as const
-export const engineIcons={Prospecção:Search,Produção:Layers3,Administração:ShieldCheck}
+export const engineIcons={Prospecção:Search,Produção:Layers3,Recorrência:Repeat2,Administração:ShieldCheck}
+export const engineColors={Prospecção:'var(--blue)',Produção:'var(--green)',Recorrência:'var(--amber)'}
 export const segments=['barbearia','odontologia','clinica','escola_privada','restaurante','imobiliaria','comercio','prestador_servico']
 export const labelize=(s:string)=>({new:'Nova',qualified:'Qualificada',disqualified:'Desqualificada',open:'Aberta',won:'Ganha',lost:'Perdida',queued:'Na fila',running:'Em andamento',succeeded:'Concluída',failed:'Falhou',review:'Revisar',created:'Criada',merged:'Mesclada',site:'Site',system:'Sistema',automation:'Automação',service:'Serviço',high:'Alta',medium:'Média',low:'Baixa'} as Record<string,string>)[s]||s.replaceAll('_',' ')

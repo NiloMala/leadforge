@@ -1,0 +1,14 @@
+import {Link} from 'react-router-dom'
+import {useQuery} from '@tanstack/react-query'
+import {Activity,Building2,CheckCircle2,Coins,Inbox,ShieldAlert,Users,Wallet} from 'lucide-react'
+import {api,number} from '../../lib/api'
+import {ErrorState,Skeleton,StatCard} from '../../components/ui'
+import type {AdminOverview} from './types'
+
+export function AdminOverviewPage(){const q=useQuery({queryKey:['admin','overview'],queryFn:()=>api<AdminOverview>('/admin/overview')});if(q.isLoading)return <Skeleton/>;if(q.isError)return <ErrorState error={q.error} retry={()=>q.refetch()}/>;const d=q.data!;return <div className="stack" style={{gap:23}}><div className="page-heading"><div><h1>Visão geral</h1><p className="subtle">Contagens e consumo da plataforma, sem dados comerciais dos clientes.</p></div></div>{d.failed_jobs>0&&<div className="admin-alert" role="alert"><ShieldAlert size={21}/><span><b>{number(d.failed_jobs)} trabalho(s) com falha</b><br/>Verifique a fila de processamento no servidor.</span></div>}
+  <section><h2>Workspaces e usuários</h2><div className="stat-grid"><StatCard label="Workspaces" value={number(d.workspaces.total)} icon={Building2} to="/admin/workspaces"/><StatCard label="Ativos" value={number(d.workspaces.active)} icon={CheckCircle2} to="/admin/workspaces?status=active"/><StatCard label="Suspensos" value={number(d.workspaces.suspended)} icon={ShieldAlert} to="/admin/workspaces?status=suspended"/><StatCard label="Usuários" value={number(d.users.total)} icon={Users}/></div></section>
+  <section><div className="row between"><h2>Solicitações de acesso</h2><Link className="subtle" to="/admin/access-requests">Ver solicitações</Link></div><div className="grid-2"><StatCard label="Novas" value={number(d.access_requests.new)} icon={Inbox} to="/admin/access-requests?status=new"/><StatCard label="Total" value={number(d.access_requests.total)} icon={Users} to="/admin/access-requests"/></div></section>
+  <section><h2>Créditos</h2><div className="stat-grid"><StatCard label="Concedidos" value={number(d.credits.granted_total)} icon={Coins}/><StatCard label="Consumidos" value={number(d.credits.consumed_total)} icon={Wallet}/><StatCard label="Consumidos em 30 dias" value={number(d.credits.consumed_30d)} icon={Activity}/><StatCard label="Reservados agora" value={number(d.credits.reserved_now)} icon={Wallet}/></div></section>
+  <section><h2>Operações nos últimos 30 dias</h2><div className="grid-2"><StatCard label="Pesquisas" value={number(d.usage_30d.searches)} icon={Activity}/><StatCard label="Diagnósticos" value={number(d.usage_30d.diagnostics)} icon={ShieldAlert}/></div></section>
+  {d.failed_jobs===0&&<div className="panel panel-pad row"><CheckCircle2 size={18} style={{color:'var(--green)'}}/><span>Nenhum trabalho com falha registrado.</span></div>}
+</div>}

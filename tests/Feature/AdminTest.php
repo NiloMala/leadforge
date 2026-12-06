@@ -76,6 +76,16 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'admin.credits.granted']);
     }
 
+    public function test_reserved_slugs_never_collide_with_spa_routes(): void
+    {
+        Sanctum::actingAs($this->superadmin());
+
+        $this->postJson('/api/v1/admin/workspaces', ['name' => 'Admin', 'owner_email' => 'a@x.com'])
+            ->assertCreated()->assertJsonPath('slug', 'admin-2');
+        $this->postJson('/api/v1/admin/workspaces', ['name' => 'Conta', 'owner_email' => 'b@x.com'])
+            ->assertCreated()->assertJsonPath('slug', 'conta-2');
+    }
+
     public function test_creating_workspace_for_existing_user_does_not_reset_password(): void
     {
         [, $existing] = $this->makeWorkspace('Alfa');

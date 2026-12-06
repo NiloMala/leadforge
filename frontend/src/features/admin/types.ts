@@ -1,0 +1,5 @@
+export type AdminOverview={workspaces:{total:number;active:number;suspended:number};users:{total:number};access_requests:{new:number;total:number};credits:{granted_total:number;consumed_total:number;consumed_30d:number;reserved_now:number};usage_30d:{searches:number;diagnostics:number};failed_jobs:number}
+export type ManagedWorkspace={id:number;name:string;slug:string;status:'active'|'suspended';is_demo:boolean;members_count:number;companies_count:number;opportunities_count:number;credits_available:number;created_at:string}
+export type ManagedWorkspaceDetail=ManagedWorkspace&{members:Array<{id:number;name:string;email:string;role:{key:string;name:string}}>}
+export type CreatedWorkspace=ManagedWorkspace&{owner:{id:number;name:string;email:string};temporary_password:string|null}
+export type AccessRequest={id:number;name:string;email:string;company:string;phone:string|null;message:string|null;status:'new'|'contacted'|'converted'|'discarded';notes:string|null;handled_by:number|null;handled_at:string|null;created_at:string}
