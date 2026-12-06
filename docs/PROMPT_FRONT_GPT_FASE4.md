@@ -1,5 +1,8 @@
 # LeadForge — Fase 4: mais modelos de site (7 novos ramos) + subir o nível dos existentes
 
+> **ATENÇÃO (2026-12-07):** a regra "Sem fotos" e a de "nenhum recurso externo" desta fase foram **substituídas** por `docs/PROMPT_FRONT_GPT_FASE5.md` (fotos auto-hospedadas em `public/site-assets/`, fontes próprias, ajustes de largura/ícones/faixa). Execute a fase 5; use esta apenas para a tabela de direção visual dos 7 ramos e a seção 3 (front SPA).
+
+
 Continuação de `docs/PROMPT_FRONT_GPT_FASE3.md` (leia a seção A inteira: variáveis da view, regras de honestidade, CSP sem JavaScript, escape, acentos, como iterar com `php artisan sites:sample`). **Tudo isso continua valendo.** Você entregou barbearia, saúde, restaurante e negócio local com boa qualidade; esta fase amplia o catálogo. O back-end já está pronto: os 7 modelos abaixo **já estão registrados** em `app/Sites/TemplateRegistry.php` (chave, paleta inicial e segmento) e hoje caem no `default.blade.php` até você criar o arquivo da chave. **Não altere o back-end**; só crie os arquivos Blade em `resources/views/sites/templates/{chave}.blade.php` (e, no front, a lista de segmentos, ver 3).
 
 ## 1. Novos modelos a criar (um arquivo por chave)
