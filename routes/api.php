@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\AdminAccessRequestController;
 use App\Http\Controllers\Api\V1\Admin\AdminOverviewController;
+use App\Http\Controllers\Api\V1\Admin\AdminPartnerController;
 use App\Http\Controllers\Api\V1\Admin\AdminWorkspaceController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\IntelligenceController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OpportunityController;
+use App\Http\Controllers\Api\V1\PartnerController;
 use App\Http\Controllers\Api\V1\PipelineController;
 use App\Http\Controllers\Api\V1\PublicAccessRequestController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -19,7 +21,7 @@ use App\Http\Controllers\Api\V1\SiteController;
 use App\Http\Controllers\Api\V1\TaskController;
 use Illuminate\Support\Facades\Route;
 
-foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest', 'site', 'message'] as $param) {
+foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest', 'site', 'message', 'conversion'] as $param) {
     Route::pattern($param, '[0-9]+');
 }
 
@@ -44,10 +46,22 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::post('workspaces/{managedWorkspace}/credits', [AdminWorkspaceController::class, 'grantCredits']);
             Route::get('access-requests', [AdminAccessRequestController::class, 'index']);
             Route::patch('access-requests/{accessRequest}', [AdminAccessRequestController::class, 'update']);
+
+            // Programa de parceiros: catalogo de SaaS parceiros e extrato de comissoes.
+            Route::get('partner-products', [AdminPartnerController::class, 'products']);
+            Route::post('partner-products', [AdminPartnerController::class, 'storeProduct']);
+            Route::patch('partner-products/{product}', [AdminPartnerController::class, 'updateProduct']);
+            Route::get('referral-conversions', [AdminPartnerController::class, 'conversions']);
+            Route::post('referral-conversions', [AdminPartnerController::class, 'storeConversion']);
+            Route::post('referral-conversions/{conversion}/transition', [AdminPartnerController::class, 'transition']);
         });
 
         Route::prefix('workspaces/{workspace}')->middleware('workspace')->group(function () {
             Route::get('dashboard', [DashboardController::class, 'show']);
+
+            // Programa de parceiros (assinante): catalogo com link de indicacao e extrato
+            Route::get('partners/products', [PartnerController::class, 'products']);
+            Route::get('partners/statement', [PartnerController::class, 'statement']);
 
             // Catalogo
             Route::get('catalog/products', [ProductController::class, 'index']);

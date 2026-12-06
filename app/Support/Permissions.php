@@ -21,6 +21,7 @@ final class Permissions
     public const AUDIT_VIEW = 'audit.view';
     public const SITES_VIEW = 'sites.view';
     public const SITES_MANAGE = 'sites.manage';
+    public const PARTNERS_VIEW = 'partners.view';
 
     /** @return array<string,string> chave => descricao */
     public static function labels(): array
@@ -39,6 +40,7 @@ final class Permissions
             self::AUDIT_VIEW => 'Ver trilha de auditoria',
             self::SITES_VIEW => 'Ver sites e mensagens de abordagem',
             self::SITES_MANAGE => 'Gerar, publicar e despublicar sites; compor mensagens de abordagem',
+            self::PARTNERS_VIEW => 'Ver catalogo de parceiros, link de indicacao e extrato de comissoes',
         ];
     }
 
@@ -61,7 +63,7 @@ final class Permissions
                 'permissions' => [
                     self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::COMPANIES_VIEW, self::COMPANIES_MANAGE,
                     self::SEARCHES_RUN, self::INTELLIGENCE_RUN, self::CRM_VIEW, self::CRM_MANAGE,
-                    self::CREDITS_VIEW, self::AUDIT_VIEW, self::SITES_VIEW, self::SITES_MANAGE,
+                    self::CREDITS_VIEW, self::AUDIT_VIEW, self::SITES_VIEW, self::SITES_MANAGE, self::PARTNERS_VIEW,
                 ],
             ],
             'salesperson' => [
