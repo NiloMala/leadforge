@@ -105,7 +105,7 @@ Se o front mudou, repita a seção 4.
 - [ ] `/up` = 200; `/` abre o login; `/api/v1/me` sem token = 401 (JSON)
 - [ ] Worker ativo (`supervisorctl status`); teste: uma pesquisa pela tela chega a `succeeded`
 - [ ] `php artisan test` rodado em **MariaDB** de homologação (a suíte local usa SQLite)
-- [ ] Backup: incluir o banco `leadforge` no `/opt/backups/backup.sh`
+- [x] Backup do banco `leadforge`: `/opt/backups/backup-leadforge.sh` (cron 03:40; dump gzip + `.env`, retenção 7 dias, em `/opt/backups/leadforge/`, log em `/var/log/backup-leadforge.log`). Restaurar: `gunzip -c db_*.sql.gz | mysql -u leadforge -p leadforge`. Falta copiar para fora da VPS (rclone/rsync) — um backup só no mesmo disco não cobre perda do servidor.
 - [ ] Regra de WAF no Cloudflare limitando tentativas em `POST /api/v1/auth/login` (a API já limita a 5/min por e-mail+IP)
 - [ ] Provedores reais só depois de contrato/licença e de implementar proteção SSRF no diagnóstico real (`demo` é fictício)
 
@@ -120,3 +120,10 @@ Os sites gerados pela plataforma são servidos **pelo próprio Laravel**, por Ho
 5. **Após o deploy:** `php artisan migrate --force` e `php artisan db:seed --class=AccessSeeder --force` (concede `sites.view/manage` aos papéis; idempotente) e `php artisan config:clear`.
 6. **Subdomínios reservados** (nunca viram site): lista em `config/leadforge.php` → `sites.reserved_subdomains` (inclui os sistemas existentes). Mantenha-a atualizada ao criar novos subdomínios fora desta aplicação.
 7. **Regra de Host no `public/.htaccess`:** qualquer host diferente de `leadforge.teatende.online`/localhost vai ao Laravel (404 se não houver site).
+8. **Imagens e fontes dos modelos** ficam em `public/site-assets/` e são servidas como arquivos estáticos em qualquer host (a regra de Host do `.htaccess` exclui `/site-assets/`). **O OpenLiteSpeed guarda o `.htaccess` em cache** (o cron de auto-reload do CyberPanel só olha `public_html`): depois de alterar o `.htaccess` neste projeto, rode `/usr/local/lsws/bin/lswsctrl restart` (reinício gracioso). O Cloudflare também guarda respostas 404 desses arquivos por alguns minutos.
+
+## Programa de parceiros (comissões)
+
+- Migração `2026_12_07_000009` (tabelas `partner_products`, `referral_codes`, `referral_conversions`) e nova permissão `partners.view` (papéis `owner` e `sales_manager`): após o deploy rode `migrate --force` e `db:seed --class=AccessSeeder --force`.
+- Catálogo e extrato são geridos pelo superadmin via API (`/api/v1/admin/partner-products`, `/admin/referral-conversions`). **Nenhum produto parceiro vem cadastrado** e a comissão (%) é definida por produto: cadastre BarberFlow, CliniGest etc. com os percentuais acordados.
+- Fluxo manual v1: cliente indicado paga no sistema parceiro → superadmin registra a conversão com o código `ref` do assinante e o valor LIQUIDADO (idempotente por `external_ref`) → `approve` → `pay`; `reverse` em reembolso. Não há pagamento automático nem rastreamento automático do `?ref=` nos sistemas parceiros (eles precisam gravar o `ref` do cadastro e informá-lo ao superadmin).
