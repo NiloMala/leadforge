@@ -12,11 +12,10 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 RewriteRule ^(api|up)(/|$) index.php [L]
 
-# Imagens e fontes dos modelos de site: arquivos estaticos servidos em QUALQUER host (painel e sites de proposta).
-RewriteRule ^site-assets/(.*)$ site-assets/$1 [L]
-
 # Sites de proposta: qualquer host que NAO seja o do painel e renderizado pelo Laravel (404 se nao existir).
 # Ajuste o host se o painel mudar de dominio.
+# /site-assets/ (imagens e fontes dos modelos) fica de fora: e servido como arquivo estatico em qualquer host.
+RewriteCond %{REQUEST_URI} !^/site-assets/
 RewriteCond %{HTTP_HOST} !^leadforge\.teatende\.online(:[0-9]+)?$ [NC]
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
 RewriteRule ^ index.php [L]
