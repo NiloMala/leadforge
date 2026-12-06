@@ -13,7 +13,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteRule ^(api|up)(/|$) index.php [L]
 
 # Imagens e fontes dos modelos de site: arquivos estaticos servidos em QUALQUER host (painel e sites de proposta).
-RewriteRule ^site-assets/ - [L]
+RewriteRule ^site-assets/(.*)$ site-assets/$1 [L]
 
 # Sites de proposta: qualquer host que NAO seja o do painel e renderizado pelo Laravel (404 se nao existir).
 # Ajuste o host se o painel mudar de dominio.
