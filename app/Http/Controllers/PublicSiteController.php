@@ -161,7 +161,7 @@ class PublicSiteController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Cache-Control' => 'private, no-store',
-            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; form-action 'self'; base-uri 'none'; frame-ancestors 'self' {$app}",
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self'; frame-src https://www.google.com; form-action 'self'; base-uri 'none'; frame-ancestors 'self' {$app}",
         ]);
     }
 }
