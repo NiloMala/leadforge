@@ -4,20 +4,24 @@
     $about = trim((string) ($c['about'] ?? ''));
     $services = array_values(array_filter($c['services'] ?? [], fn ($item) => !empty($item['title'])));
     $city = trim((string) ($c['city'] ?? ''));
-    $place = collect([$c['address'] ?? null, $c['neighborhood'] ?? null, trim($city.(!empty($c['state']) ? ' / '.$c['state'] : ''))])->filter()->implode(' · ');
-    $map = $place !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($name.' '.$place) : null;
+    $address = trim((string) ($c['address'] ?? ''));
+    $place = collect([$address, $c['neighborhood'] ?? null, trim($city.(!empty($c['state']) ? ' / '.$c['state'] : ''))])->filter()->implode(' · ');
+    $map = $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($place) : null;
+    $mapEmbed = $address !== '' ? 'https://www.google.com/maps?q='.rawurlencode($place).'&output=embed' : null;
     $wa = preg_replace('/\D+/', '', (string) ($c['whatsapp'] ?? ''));
     $waLink = preg_match('/^55\d{10,11}$/', $wa) ? 'https://wa.me/'.$wa.'?text='.rawurlencode('Olá! Vi o site da '.$name.' e gostaria de agendar um horário.') : null;
     $tel = preg_replace('/\D+/', '', (string) ($c['phone'] ?? ''));
-    $telLink = strlen($tel) >= 10 ? 'tel:+55'.ltrim($tel, '0') : null;
+    $national = str_starts_with($tel, '55') && in_array(strlen($tel), [12,13], true) ? substr($tel, 2) : $tel;
+    $telLink = in_array(strlen($national), [10,11], true) ? 'tel:+55'.$national : null;
+    $phoneDisplay = preg_match('/^\d{10,11}$/', (string) ($c['phone'] ?? '')) ? '('.substr($tel,0,2).') '.substr($tel,2,-4).'-'.substr($tel,-4) : ($c['phone'] ?? '');
+    $contact = $place || !empty($c['phone']) || !empty($c['email']) || $waLink;
     $senderWa = preg_replace('/\D+/', '', (string) $senderWhatsapp);
     $senderLink = preg_match('/^55\d{10,11}$/', $senderWa) ? 'https://wa.me/'.$senderWa : null;
     $rating = isset($c['rating']) && is_numeric($c['rating']) ? (float) $c['rating'] : null;
     $reviews = !empty($c['review_count']) ? (int) $c['review_count'] : null;
     $cta = trim((string) ($c['cta_label'] ?? '')) ?: 'Falar pelo WhatsApp';
-    $primary = $waLink ?: $telLink ?: ($map ?: '#contato');
+    $primary = $waLink ?: $telLink ?: $map;
     $primaryLabel = $waLink ? 'Agendar pelo WhatsApp' : ($telLink ? 'Ligar agora' : ($map ? 'Ver como chegar' : 'Falar com a equipe'));
-    $initial = mb_strtoupper(mb_substr($name, 0, 1));
     $photos = [
         ['corte', 'Barbeiro finalizando um corte na lateral da cabeça (imagem ilustrativa)'],
         ['barba', 'Barbeiro aparando a barba com tesoura (imagem ilustrativa)'],
@@ -158,46 +162,55 @@ footer a{color:#cfc9bb}
  .float span{display:none}
  .float{padding:0 16px;width:54px;justify-content:center}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.strip div{animation:none}*{transition:none!important}}
+
+/* Acabamento da fase 5 */
+.mark svg{width:23px;height:23px}.hero{width:min(100% - 36px,1680px);margin:14px auto 0;min-height:clamp(500px,43vw,700px);border:1px solid #514737;border-radius:20px}.hero>img{object-position:64% 50%}.hero:before{background:linear-gradient(90deg,#0f0f10f5,#0f0f10c5 43%,#0f0f1040 80%)}.hero-note{position:absolute;right:20px;bottom:14px;max-width:320px;margin:0;padding:6px 9px;background:#0f0f10be;color:#eee5d7;font-size:11px;line-height:1.35;text-align:right;border-radius:4px}.strip{padding:16px 0;background:#1a1814}.strip .wrap{display:flex;justify-content:center;flex-wrap:wrap;gap:9px}.strip span{border:1px solid #614b2a;border-radius:100px;padding:8px 14px;color:var(--gold);font:600 12px/1.2 var(--sans);white-space:normal}.strip span:after{display:none}figcaption,.note,.info small{color:#b2ab9d}.about img{aspect-ratio:4/3;object-position:58% 50%}.steps li{transition:transform .2s,border-color .2s}.steps li:hover{transform:translateY(-3px);border-color:var(--gold)}.btn:focus-visible,.list li:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+.brand b{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}.hero>img{z-index:-3}.hero>video{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}.hero:before{background:linear-gradient(90deg,#0f0f10f7,#0f0f10cf 43%,#0f0f1055 80%)}.hero h1{font-size:clamp(54px,7.8vw,112px)}.hero h1 em{color:#efbe72}.hero-rule{display:block;width:min(460px,75vw);margin-top:24px;padding-top:9px;border-top:1px solid #ffffff88;color:#e5d1b4;font-size:11px;letter-spacing:.2em;text-transform:uppercase}.facts{border-top:1px solid #ffffff66;padding-top:18px}
+.bar-marquee{overflow:hidden;background:#241d14;color:#ecc48c;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}.bar-track{display:flex;width:max-content;animation:bar-scroll 52s linear infinite}.bar-marquee:hover .bar-track,.bar-marquee:focus-within .bar-track{animation-play-state:paused}.bar-track span{padding:19px 20px;white-space:nowrap;font:italic 33px/1.2 var(--serif)}.bar-track span:after{content:' ✦';font:normal 16px var(--sans)}@keyframes bar-scroll{to{transform:translateX(-50%)}}
+main{counter-reset:bar-section}main section.block,main section.contact{counter-increment:bar-section}main .kicker:before{content:counter(bar-section,upper-roman) ' ——— ';color:var(--gold)}.steps li:before{content:counter(p,upper-roman);border-radius:0;width:auto;height:auto;display:block;background:none;color:var(--gold);font:italic 42px/1 var(--serif)}.list li:before{content:counter(s,upper-roman)}
+.bar-break{position:relative;height:clamp(290px,35vw,500px);overflow:hidden}.bar-break img{height:100%;width:100%;object-fit:cover;object-position:center 45%}.bar-break figcaption{position:absolute;bottom:17px;right:20px;padding:6px 10px;background:#17120ddd;color:#f4ede0;font-size:11px}.lookbook{padding:clamp(70px,9vw,120px) 0;background:#e9e1d4;color:#281d12}.lookbook .kicker{color:#765320}.lookbook .kicker:before{color:#765320}.lookbook h2{color:#281d12}.lookbook h2 em{color:#765320}.lookbook p{max-width:640px;margin-top:16px;color:#574737}.lookbook-track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:38px;padding-bottom:20px}.lookbook figure{flex:0 0 min(35vw,420px);margin:0;scroll-snap-align:start}.lookbook img{width:100%;height:470px;object-fit:cover;border-radius:4px}.lookbook figcaption{color:#574737;font-size:12px}.bar-faq{background:#e9e1d4;color:#281d12}.bar-faq .kicker,.bar-faq .kicker:before{color:#765320}.bar-faq details{border-top:1px solid #b9a792;padding:18px 0}.bar-faq summary{font:500 23px/1.3 var(--serif);cursor:pointer}.bar-faq details p{margin-top:12px;color:#574737}.bar-faq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin-top:35px}.bar-map iframe{width:100%;height:410px;border:0;border-radius:6px;filter:grayscale(.4)}.bar-map-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:40px;align-items:center}.bar-map p{margin:20px 0;color:#d6d0c2}.bar-final{text-align:center;padding:90px 20px;background:#211a12}.bar-final h2{max-width:850px;margin:0 auto 18px}.bar-final p{max-width:620px;margin:0 auto 28px;color:#d6d0c2}
+@media(max-width:900px){.hero{width:min(100% - 20px,1680px);min-height:540px}.hero:before{background:linear-gradient(0deg,#0f0f10f5,#0f0f10c0 70%,#0f0f1040)}.hero>img{object-position:center}.hero-note{left:14px;right:auto;text-align:left}}
+@media(max-width:600px){.brand-long b{font-size:12px;line-height:1.2}.nav .brand-long~.btn{display:none}.hero-note{bottom:75px}}
+@media(max-width:767px){.hero>video{display:none}.lookbook figure{flex-basis:74vw}.lookbook img{height:370px}.bar-faq-grid,.bar-map-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.hero>video{display:none}.bar-track{animation:none}.bar-track span:nth-child(2){display:none}.bar-marquee{mask-image:none}}
 </style>
 </head>
 <body>
 <div class="ribbon"><div class="wrap"><span>@if($preview)Pré-visualização interna da proposta para {{ $name }}.@else Proposta de site criada @if($site->sender_name)por {{ $site->sender_name }} @endif para {{ $name }}.@endif Não é o site oficial da empresa.</span>@if($senderLink)<a href="{{ $senderLink }}">Falar com quem criou a proposta</a>@endif</div></div>
 
 <header class="nav"><div class="wrap">
-<a class="brand" href="#inicio" aria-label="{{ $name }}"><span class="mark" aria-hidden="true">{{ $initial }}</span><b>{{ $name }}</b></a>
-<nav class="links" aria-label="Principal"><a href="#servicos">Serviços</a><a href="#agendar">Como agendar</a><a href="#sobre">Sobre</a><a href="#contato">Contato</a></nav>
-<a class="btn btn-gold" href="{{ $primary }}">{{ $waLink ? 'Agendar' : ($telLink ? 'Ligar' : 'Contato') }}</a>
+<a class="brand {{ mb_strlen($name) > 45 ? 'brand-long' : '' }}" href="#inicio" aria-label="{{ $name }}"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l14 16M19 4 5 20M5 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg></span><b>{{ $name }}</b></a>
+<nav class="links" aria-label="Principal">@if(count($services))<a href="#servicos">Serviços</a>@endif @if($contact)<a href="#agendar">Como agendar</a>@endif @if($about)<a href="#sobre">Sobre</a>@endif @if($contact)<a href="#contato">Contato</a>@endif</nav>
+@if($primary)<a class="btn btn-gold" href="{{ $primary }}">{{ $waLink ? 'Agendar' : ($telLink ? 'Ligar' : 'Ver mapa') }}</a>@endif
 </div></header>
 
 <main id="inicio">
 <section class="hero">
-<img src="/site-assets/barbearia/hero.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
+<img src="/site-assets/barbearia/hero.webp" alt="Interior de barbearia (imagem ilustrativa)" width="1600" height="900" fetchpriority="high" decoding="async">
+<video autoplay muted loop playsinline preload="metadata" poster="/site-assets/barbearia/poster.webp" aria-hidden="true" tabindex="-1"><source src="/site-assets/barbearia/ambiente.mp4" type="video/mp4" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)"></video>
 <div class="wrap">
-<span class="eyebrow">Barbearia {{ $city ? '· '.$city : '' }}</span>
-<h1>{{ $name }}</h1>
-@if($tagline)<p class="lead">{{ $tagline }}. Corte, barba e acabamento com atenção a cada detalhe.</p>@endif
+<span class="eyebrow">Barbearia · {{ $name }} {{ $city ? '· '.$city : '' }}</span>
+<span class="hero-rule">Edição {{ date('Y') }} · serviços e contato</span>
+<h1>Conheça a <em>{{ $name }}</em></h1>
+@if($tagline)<p class="lead">{{ $tagline }}</p>@endif
 <div class="actions">
-<a class="btn btn-gold" href="{{ $primary }}">{{ $primaryLabel }}</a>
-<a class="btn btn-line" href="#servicos">Ver serviços</a>
+@if($primary)<a class="btn btn-gold" href="{{ $primary }}">{{ $primaryLabel }}</a>@endif
+@if(count($services))<a class="btn btn-line" href="#servicos">Ver serviços</a>@endif
 </div>
 <ul class="facts">
 @if($place)<li><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ $place }}</li>@endif
-@if(!empty($c['phone']))<li><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>{{ $c['phone'] }}</li>@endif
+@if(!empty($c['phone']))<li><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>{{ $phoneDisplay }}</li>@endif
 @if($rating)<li><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9L3.5 9.7l5.9-.8z"/></svg>{{ number_format($rating, 1, ',', '') }} no Google {{ $reviews ? '('.$reviews.' avaliações)' : '' }}</li>@endif
 </ul>
 </div>
+<p class="hero-note">Imagem ilustrativa, sem relação com a equipe ou o espaço de {{ $name }}.</p>
 </section>
 
-<div class="strip" aria-hidden="true"><div>
-@for($i = 0; $i < 4; $i++)
-@foreach($services as $s)<span>{{ $s['title'] }}</span>@endforeach
-@endfor
-</div></div>
+@if(count($services))<div class="bar-marquee" aria-label="Serviços apresentados"><div class="bar-track"><span>@foreach(array_slice($services,0,6) as $s){{ $s['title'] }} @if(!$loop->last) · @endif @endforeach</span><span aria-hidden="true">@foreach(array_slice($services,0,6) as $s){{ $s['title'] }} @if(!$loop->last) · @endif @endforeach</span></div></div>@endif
 
-<section class="block" id="servicos"><div class="wrap">
+@if(count($services))<section class="block" id="servicos"><div class="wrap">
 <div class="services">
-<figure><img src="/site-assets/barbearia/corte.webp" alt="{{ $photos[0][1] }}" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Imagem ilustrativa.</figcaption></figure>
+<figure><img src="/site-assets/barbearia/corte.webp" alt="{{ $photos[0][1] }}" width="1200" height="800" loading="lazy" decoding="async"><figcaption>Imagem ilustrativa, sem relação com a equipe ou o espaço de {{ $name }}.</figcaption></figure>
 <div>
 <span class="kicker">Serviços</span>
 <h2>O que você encontra <em>aqui</em></h2>
@@ -215,47 +228,55 @@ footer a{color:#cfc9bb}
 <img class="c" src="/site-assets/barbearia/acabamento.webp" alt="{{ $photos[3][1] }}" width="1200" height="800" loading="lazy" decoding="async">
 </div>
 <p class="note">Imagens ilustrativas, sem relação com a equipe ou o espaço de {{ $name }}.</p>
-</div></section>
+</div></section>@endif
 
-<section class="block" id="agendar"><div class="wrap">
+<figure class="bar-break" style="margin:0"><img src="/site-assets/barbearia/hero.webp" alt="Interior de barbearia (imagem ilustrativa)" width="1600" height="900" loading="lazy"><figcaption>Imagem ilustrativa, sem relação com a equipe ou o espaço de {{ $name }}.</figcaption></figure>
+@if($contact)<section class="block" id="agendar"><div class="wrap">
 <span class="kicker">Como agendar</span>
 <h2>Do primeiro contato <em>à cadeira</em></h2>
 <ol class="steps">
-<li><h3>Fale com a gente</h3><p>{{ $waLink ? 'Chame pelo WhatsApp' : 'Entre em contato' }} e diga o que você precisa.</p></li>
-<li><h3>Combine o horário</h3><p>A equipe confirma a disponibilidade e o serviço escolhido.</p></li>
-<li><h3>É só chegar</h3><p>Vá no horário combinado e saia com o visual em dia.</p></li>
+<li><h3>Entre em contato</h3><p>Use o canal informado e diga o que procura.</p></li>
+<li><h3>Consulte opções</h3><p>Pergunte sobre serviços, disponibilidade e condições.</p></li>
+<li><h3>Confirme os detalhes</h3><p>Combine diretamente com a empresa os próximos passos.</p></li>
 </ol>
-</div></section>
+</div></section>@endif
 
-<section class="block" id="sobre"><div class="wrap about">
-<img src="/site-assets/barbearia/toalha.webp" alt="Cliente recebendo cuidado com a barba (imagem ilustrativa)" width="900" height="1350" loading="lazy" decoding="async">
+@if($about)<section class="block" id="sobre"><div class="wrap about">
+<figure style="margin:0"><img src="/site-assets/barbearia/toalha.webp" alt="Barbeiro aplicando uma toalha no rosto de um cliente (imagem ilustrativa)" width="900" height="600" loading="lazy" decoding="async"><figcaption>Imagem ilustrativa, sem relação com a equipe ou o espaço de {{ $name }}.</figcaption></figure>
 <div>
 <span class="kicker">Sobre</span>
 <h2>Cuidado em cada <em>detalhe</em></h2>
 @if($about)<p class="body">{{ $about }}</p>@endif
-@if($rating)<div class="rate"><strong>{{ number_format($rating, 1, ',', '') }}</strong><span>nota no Google {!! $reviews ? '<br>'.e($reviews).' avaliações' : '' !!}</span></div>@endif
+@if($rating)<div class="rate"><strong>{{ number_format($rating, 1, ',', '') }}</strong><span>nota no Google <?php if($reviews): ?><br>{{ $reviews }} avaliações<?php endif; ?></span></div><?php endif; ?>
 </div>
 </div></section>
+<?php endif; ?>
 
-<section class="contact" id="contato"><div class="wrap"><div class="card">
+<section class="lookbook" id="inspiracao"><div class="wrap"><span class="kicker">Inspiração visual</span><h2>Referências do universo da <em>barbearia</em></h2><p>As fotos são ilustrativas e não representam a equipe ou o espaço de {{ $name }}.</p><div class="lookbook-track">@foreach($photos as $photo)<figure><img src="/site-assets/barbearia/{{ $photo[0] }}.webp" loading="lazy" alt="{{ $photo[1] }}" width="1200" height="800"><figcaption>{{ str_pad((string) $loop->iteration,2,'0',STR_PAD_LEFT) }} / 04 · Imagem ilustrativa, sem relação com a equipe ou o espaço de {{ $name }}.</figcaption></figure>@endforeach</div></div></section>
+
+@if($contact)<section class="block bar-faq" id="duvidas"><div class="wrap"><span class="kicker">Antes de marcar</span><h2>Perguntas que podem ajudar</h2><div class="bar-faq-grid"><details><summary>Como consultar um horário?</summary><p>Use os canais informados e confirme a disponibilidade diretamente com a empresa.</p></details><details><summary>Como saber os valores?</summary><p>Informe o serviço desejado e pergunte à empresa sobre valores e condições atuais.</p></details><details><summary>As fotos são do local?</summary><p>Não. São imagens ilustrativas do ramo, sem relação com a equipe ou o espaço.</p></details><details><summary>Como confirmar o endereço?</summary><p>Confira o endereço informado e valide os detalhes com a empresa antes de sair.</p></details></div></div></section>@endif
+
+@if($contact)<section class="contact" id="contato"><div class="wrap"><div class="card">
 <div>
 <span class="kicker">Contato</span>
 <h2>Vamos marcar o seu <em>horário</em>?</h2>
 <div class="actions">
-<a class="btn btn-gold" href="{{ $primary }}">{{ $primaryLabel }}</a>
+@if($primary)<a class="btn btn-gold" href="{{ $primary }}">{{ $primaryLabel }}</a>@endif
 @if($map)<a class="btn btn-line" href="{{ $map }}" rel="noopener">Ver no mapa</a>@endif
 </div>
 </div>
 <ul class="info">
 @if($place)<li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div><small>Endereço</small><span>{{ $place }}</span></div></li>@endif
-@if(!empty($c['phone']))<li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><div><small>Telefone</small>@if($telLink)<a href="{{ $telLink }}">{{ $c['phone'] }}</a>@else<span>{{ $c['phone'] }}</span>@endif</div></li>@endif
+@if(!empty($c['phone']))<li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><div><small>Telefone</small>@if($telLink)<a href="{{ $telLink }}">{{ $phoneDisplay }}</a>@else<span>{{ $phoneDisplay }}</span>@endif</div></li>@endif
 @if(!empty($c['email']))<li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><small>E-mail</small><a href="mailto:{{ $c['email'] }}">{{ $c['email'] }}</a></div></li>@endif
 @if(!$place && empty($c['phone']) && empty($c['email']))<li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.9A8 8 0 1 1 21 12z"/></svg></span><div><small>Contato</small><span>Fale com a equipe para agendar.</span></div></li>@endif
 </ul>
-</div></div></section>
+</div></div></section>@endif
+@if($mapEmbed)<section class="block bar-map" id="como-chegar"><div class="wrap bar-map-grid"><div><span class="kicker">Como chegar</span><h2>Veja o endereço <em>informado</em></h2><p>{{ $place }}</p><a class="btn btn-line" href="{{ $map }}" target="_blank" rel="noopener noreferrer">Abrir rota no Google Maps</a></div><iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa do endereço informado para {{ $name }}" src="{{ $mapEmbed }}"></iframe></div></section>@endif
+@if($primary)<section class="bar-final"><span class="kicker">Próximo passo</span><h2>Seu próximo corte começa com <em>uma conversa</em></h2><p>Consulte serviços, horários e condições diretamente com {{ $name }}.</p><a class="btn btn-gold" href="{{ $primary }}">{{ $primaryLabel }}</a></section>@endif
 </main>
 
-<footer><div class="wrap"><span>Proposta de site para {{ $name }}. Não é o site oficial da empresa.</span><a href="{{ $optOutUrl }}">Não quero receber contato</a></div></footer>
-@if($waLink)<a class="float" href="{{ $waLink }}" aria-label="Abrir WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.9 2.100c.1.200.1.400 0 .5l-.4.600-.4.500c-.1.100-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l1.900.9c.3.100.5.200.6.300.1.300.1.800-.1 1.300z"/></svg><span>WhatsApp</span></a>@endif
+<footer><div class="wrap"><span><strong>{{ $name }}</strong>@if($place) · {{ $place }}@endif<br>Proposta de site. Não é o site oficial da empresa.</span><span><a href="#inicio">Voltar ao topo</a> · <a href="{{ $optOutUrl }}">Não quero receber contato</a></span></div></footer>
+@if($waLink)<a class="float" href="{{ $waLink }}" aria-label="Abrir WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 3.5A11.6 11.6 0 0 0 12.2 0C5.7 0 .4 5.3.4 11.8c0 2.1.5 4.1 1.6 5.9L.3 24l6.4-1.7a11.8 11.8 0 0 0 5.5 1.4h.1c6.5 0 11.7-5.3 11.7-11.8 0-3.2-1.2-6.2-3.5-8.4ZM12.3 21.7c-1.8 0-3.6-.5-5.1-1.4l-.4-.2-3.8 1 1-3.7-.2-.4a9.7 9.7 0 0 1-1.5-5.2A9.9 9.9 0 0 1 12.2 2c2.6 0 5.1 1 7 2.9a9.9 9.9 0 0 1 2.9 7c0 5.4-4.4 9.8-9.8 9.8Zm5.4-7.4c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.1l-.9 1.1c-.2.2-.4.2-.7.1a8.1 8.1 0 0 1-4-3.5c-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5 1.8.8 2.6.9 3.5.8 1.1-.2 1.7-.8 1.9-1.5.2-.7.2-1.3.1-1.5-.1-.2-.3-.3-.6-.5Z"/></svg><span>WhatsApp</span></a>@endif
 </body>
 </html>
