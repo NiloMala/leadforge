@@ -1,5 +1,8 @@
 # LeadForge — Fase 5: padrão PREMIUM dos sites (com fotos) e ajustes em todos os modelos
 
+> **ADENDO (leia antes de continuar):** `docs/PROMPT_FRONT_GPT_FASE5_ADENDO.md` — o dono definiu o site do concorrente como régua de qualidade; a CSP agora permite vídeo próprio e mapa do Google; prioridade passa a ser o modelo `salao-beleza`.
+
+
 Leia antes: `docs/PROMPT_FRONT_GPT_FASE3.md` (seção A: variáveis da view, honestidade, escape, acentos, `php artisan sites:sample`). Esta fase **substitui** duas regras das fases 3 e 4:
 
 - ~~"Sem fotos"~~ → **fotos reais são obrigatórias** (hero + galeria). O dono do negócio avaliou os modelos sem foto como "nível de qualidade muito baixo".
