@@ -1,0 +1,25 @@
+<?php
+    $name = trim((string) ($c['name'] ?? $companyName)) ?: $companyName;
+    $tagline = trim((string) ($c['tagline'] ?? ''));
+    $about = trim((string) ($c['about'] ?? ''));
+    $services = array_values(array_filter($c['services'] ?? [], fn ($item) => !empty($item['title'])));
+    $city = trim((string) ($c['city'] ?? ''));
+    $address = trim((string) ($c['address'] ?? ''));
+    $place = collect([$address, $c['neighborhood'] ?? null, trim($city.(!empty($c['state']) ? ' / '.$c['state'] : ''))])->filter()->implode(' · ');
+    $map = $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($place) : null;
+    $mapEmbed = $address !== '' ? 'https://www.google.com/maps?q='.rawurlencode($place).'&output=embed' : null;
+    $wa = preg_replace('/\D+/', '', (string) ($c['whatsapp'] ?? ''));
+    $waLink = preg_match('/^55\d{10,11}$/', $wa) ? 'https://wa.me/'.$wa.'?text='.rawurlencode('Olá! Vi o site da '.$name.' e gostaria de mais informações.') : null;
+    $phone = trim((string) ($c['phone'] ?? ''));
+    $digits = preg_replace('/\D+/', '', $phone);
+    $national = str_starts_with($digits, '55') && in_array(strlen($digits), [12, 13], true) ? substr($digits, 2) : $digits;
+    $telLink = in_array(strlen($national), [10, 11], true) ? 'tel:+55'.$national : null;
+    $phoneDisplay = preg_match('/^\d{10,11}$/', $phone) ? '('.substr($phone, 0, 2).') '.substr($phone, 2, -4).'-'.substr($phone, -4) : $phone;
+    $senderWa = preg_replace('/\D+/', '', (string) $senderWhatsapp);
+    $senderLink = preg_match('/^55\d{10,11}$/', $senderWa) ? 'https://wa.me/'.$senderWa : null;
+    $contact = $place || $phone || !empty($c['email']) || $waLink;
+    $primary = $waLink ?: ($telLink ?: $map);
+    $primaryLabel = $waLink ? (trim((string) ($c['cta_label'] ?? '')) ?: 'Falar pelo WhatsApp') : ($telLink ? 'Ligar agora' : 'Ver no mapa');
+    $imageNote = 'Imagem ilustrativa, sem relação com a equipe ou o espaço de '.$name.'.';
+    $asset = '/site-assets/'.$key.'/';
+    $imageSize = fn ($file) => getimagesize(public_path('site-assets/'.$key.'/'.$file.'.webp'));

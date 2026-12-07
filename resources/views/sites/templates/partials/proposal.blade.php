@@ -1,0 +1,1 @@
+<div class="proposal"><div class="wrap"><span>@if($preview)Pré-visualização interna da proposta para {{ $name }}.@else Proposta de site criada @if($site->sender_name)por {{ $site->sender_name }} @endif para {{ $name }}.@endif Não é o site oficial da empresa.</span>@if($senderLink)<a href="{{ $senderLink }}">Falar com quem criou a proposta</a>@endif</div></div>
