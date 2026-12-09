@@ -1,0 +1,36 @@
+import {useEffect,useState} from 'react'
+import {useParams} from 'react-router-dom'
+import {apiPublic,ApiError,date,json,message,money} from '../../lib/api'
+import type {ProposalItem,PublicProposal} from '../sales/types'
+import {dateOnly,proposalLabels} from '../sales/types'
+import {Wordmark} from './Logo'
+import './public-proposal.css'
+
+const endpoint=(token:string)=>`/public/proposals/${encodeURIComponent(token)}`
+const text=(value:string|null|undefined)=>value?.trim()||null
+
+function Items({title,items}:{title:string;items:ProposalItem[]}){if(!items.length)return null;return <section className="pp-section"><h2>{title}</h2><div className="pp-items">{items.map((item,index)=><div className="pp-item" key={index}><div><strong>{item.name}</strong>{item.description&&<p>{item.description}</p>}<small>{item.quantity} × {money(item.unit_price_cents)}</small></div><b>{money(item.line_total_cents)}</b></div>)}</div></section>}
+function Info({label,value}:{label:string;value:string|number|null|undefined}){return value!==null&&value!==undefined&&value!==''?<div><dt>{label}</dt><dd>{value}</dd></div>:null}
+
+export default function PublicProposalPage(){
+  const {token=''}=useParams()
+  const [proposal,setProposal]=useState<PublicProposal|null>(null)
+  const [loading,setLoading]=useState(true),[error,setError]=useState<unknown>(null),[actionError,setActionError]=useState<unknown>(null)
+  const [name,setName]=useState(''),[email,setEmail]=useState(''),[agree,setAgree]=useState(false),[reason,setReason]=useState(''),[declining,setDeclining]=useState(false),[busy,setBusy]=useState(false)
+  useEffect(()=>{document.title='Proposta comercial';let robots=document.querySelector<HTMLMetaElement>('meta[name="robots"]');if(!robots){robots=document.createElement('meta');robots.name='robots';document.head.append(robots)}robots.content='noindex,nofollow,noarchive';let active=true;setLoading(true);setError(null);apiPublic<PublicProposal>(endpoint(token)).then(value=>{if(active){setProposal(value);document.title=`${value.number} · Proposta comercial`}}).catch(value=>{if(active)setError(value)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false;robots?.remove()}},[token])
+  const respond=async(action:'accept'|'decline')=>{setBusy(true);setActionError(null);try{const body=action==='accept'?{name:name.trim(),email:email.trim(),agree}:{reason:reason.trim()||null};const next=await apiPublic<PublicProposal>(`${endpoint(token)}/${action}`,json('POST',body));setProposal(next);setDeclining(false)}catch(err){setActionError(err)}finally{setBusy(false)}}
+  const fieldErrors=actionError instanceof ApiError?actionError.fieldErrors:{}
+  const oneTime=proposal?.content.items.filter(item=>item.kind==='one_time')||[]
+  const recurring=proposal?.content.items.filter(item=>item.kind==='recurring')||[]
+  return <div className="public-proposal"><header className="pp-header"><Wordmark size={25}/><span>Proposta comercial</span></header><main className="pp-main">
+    {loading?<div className="pp-card pp-state">Carregando proposta…</div>:error?<div className="pp-card pp-state"><h1>{error instanceof ApiError&&error.status===404?'Link inválido ou expirado': 'Não foi possível carregar a proposta'}</h1>{!(error instanceof ApiError&&error.status===404)&&<p>{message(error)}</p>}{!(error instanceof ApiError&&error.status===404)&&<button className="pp-button" onClick={()=>location.reload()}>Tentar novamente</button>}</div>:proposal&&<>
+      <div className="pp-heading"><div><p className="pp-kicker">{proposal.number} · Versão {proposal.version}</p><h1>{proposal.title}</h1><p>Preparada por <b>{proposal.seller_name}</b> para <b>{proposal.company_name||'a empresa'}</b>.</p></div><span className="pp-status">{proposalLabels[proposal.status]}</span></div>
+      <div className="pp-meta"><span>Válida até <b>{dateOnly(proposal.valid_until)}</b></span><span>Esta página é uma proposta comercial para análise.</span></div>
+      <div className="pp-layout"><div className="pp-content">
+        <Items title="Implantação" items={oneTime}/><Items title="Mensalidade" items={recurring}/>
+        <section className="pp-section"><h2>O que está previsto</h2><dl className="pp-info"><Info label="Escopo" value={text(proposal.content.scope)}/><Info label="Não incluso" value={text(proposal.content.exclusions)}/><Info label="Prazo de entrega" value={proposal.content.delivery_days==null?null:`${proposal.content.delivery_days} dias`}/><Info label="Revisões" value={proposal.content.revisions}/><Info label="Suporte" value={text(proposal.content.support)}/><Info label="Pagamento" value={text(proposal.content.payment_terms)}/><Info label="Termos" value={text(proposal.content.terms)}/></dl></section>
+      </div><aside className="pp-aside"><div className="pp-card pp-totals"><h2>Resumo dos valores</h2>{proposal.discount_cents>0&&<p><span>Desconto na implantação</span><b>− {money(proposal.discount_cents)}</b></p>}<p className="pp-total"><span>Implantação líquida</span><b>{money(proposal.one_time_cents)}</b></p><p className="pp-total"><span>Mensalidade</span><b>{money(proposal.recurring_cents)}</b></p><small>Valores confirmados pela proposta enviada.</small></div>
+        <div className="pp-card pp-response"><h2>Resposta</h2><p className="pp-notice">{proposal.notice}</p>{proposal.can_respond?<>{!declining?<form onSubmit={e=>{e.preventDefault();respond('accept')}}><label>Seu nome<input required minLength={3} maxLength={160} value={name} onChange={e=>setName(e.target.value)}/></label>{fieldErrors.name?.map((e,i)=><small className="pp-error" key={i}>{e}</small>)}<label>Seu e-mail<input required type="email" maxLength={190} value={email} onChange={e=>setEmail(e.target.value)}/></label>{fieldErrors.email?.map((e,i)=><small className="pp-error" key={i}>{e}</small>)}<label className="pp-agree"><input type="checkbox" required checked={agree} onChange={e=>setAgree(e.target.checked)}/>Li e concordo com a proposta</label>{fieldErrors.agree?.map((e,i)=><small className="pp-error" key={i}>{e}</small>)}<button className="pp-button" disabled={busy||!agree||name.trim().length<3||!email.trim()}>Aceitar proposta</button><button className="pp-button pp-secondary" type="button" onClick={()=>{setDeclining(true);setActionError(null)}}>Recusar</button></form>:<form onSubmit={e=>{e.preventDefault();respond('decline')}}><label>Motivo da recusa (opcional)<textarea maxLength={300} value={reason} onChange={e=>setReason(e.target.value)}/></label>{fieldErrors.reason?.map((e,i)=><small className="pp-error" key={i}>{e}</small>)}<button className="pp-button" disabled={busy}>Confirmar recusa</button><button className="pp-button pp-secondary" type="button" onClick={()=>{setDeclining(false);setActionError(null)}}>Voltar</button></form>}{actionError&&<p className="pp-error" role="alert">{message(actionError)}</p>}</>:<div className="pp-result" role="status">{proposal.status==='accepted'?`Proposta aceita em ${date(proposal.accepted_at)}. ${proposal.seller_name} entrará em contato.`:proposal.status==='declined'?'Proposta recusada.': 'Esta proposta não está mais disponível.'}</div>}</div>
+      </aside></div></>}
+  </main><footer className="pp-footer">LeadForge · Proposta comercial</footer></div>
+}

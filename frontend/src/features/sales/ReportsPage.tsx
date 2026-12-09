@@ -1,0 +1,24 @@
+import {useState} from 'react'
+import {useQuery} from '@tanstack/react-query'
+import {BarChart3,FileText,Wallet,Clock3} from 'lucide-react'
+import {api,money,number,params,ws} from '../../lib/api'
+import type {Workspace} from '../../lib/types'
+import {ErrorState,Skeleton,StatCard} from '../../components/ui'
+import type {ProposalReport,RevenueReport} from './types'
+import {orderLabels,proposalLabels} from './types'
+import './sales.css'
+
+const localDate=(date:Date)=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`
+const today=new Date(),start=new Date(today.getFullYear(),today.getMonth(),today.getDate()-29)
+function Bars({items}:{items:Array<{label:string;value:number}>}){const max=Math.max(1,...items.map(item=>item.value));return <div className="sales-bars">{items.map(item=><div className="sales-bar" key={item.label}><div className="row between"><span>{item.label}</span><strong>{number(item.value)}</strong></div><div className="sales-bar-track"><div style={{width:`${item.value/max*100}%`}}/></div></div>)}</div>}
+
+export default function ReportsPage({slug}:{slug:string;workspace:Workspace}){
+  const [from,setFrom]=useState(()=>localDate(start)),[to,setTo]=useState(()=>localDate(today))
+  const valid=!!from&&!!to&&from<=to
+  const revenue=useQuery({queryKey:['report-revenue',slug,from,to],queryFn:()=>api<RevenueReport>(ws(slug,`/reports/revenue?${params({from,to})}`)),enabled:valid})
+  const proposals=useQuery({queryKey:['report-proposals',slug,from,to],queryFn:()=>api<ProposalReport>(ws(slug,`/reports/proposals?${params({from,to})}`)),enabled:valid})
+  return <div className="stack"><div className="page-heading"><div><h1>Relatórios</h1><p className="subtle">Receita de contratos com clientes e desempenho das propostas.</p></div></div><div className="filters"><div className="field"><label>De</label><input className="input" type="date" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></div><div className="field"><label>Até</label><input className="input" type="date" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></div></div>{!valid&&<div className="panel panel-pad error-state">Selecione um período válido.</div>}
+    {valid&&<><section className="stack"><div><h2>Receita de contratos com clientes</h2><p className="subtle">MRR considera apenas pedidos pagos e ativos. A assinatura da plataforma não entra neste relatório.</p></div>{revenue.isLoading?<Skeleton/>:revenue.isError?<ErrorState error={revenue.error} retry={()=>revenue.refetch()}/>:revenue.data&&<><div className="stat-grid"><StatCard label="MRR" value={money(revenue.data.mrr_cents)} icon={Wallet} detail={`${number(revenue.data.active_recurring_orders)} pedidos recorrentes ativos`}/><StatCard label="Implantação paga no período" value={money(revenue.data.one_time_paid_in_period_cents)} icon={BarChart3}/><StatCard label="Aguardando pagamento" value={money(revenue.data.awaiting_payment_cents)} icon={Clock3}/><StatCard label="Reembolsos pendentes" value={number(revenue.data.refund_due_count)} icon={FileText}/></div><div className="panel panel-pad"><h3>Pedidos por status · total acumulado</h3><p className="subtle">{number(revenue.data.orders_in_period)} pedidos no período selecionado</p><Bars items={(Object.entries(orderLabels) as Array<[keyof RevenueReport['orders_by_status'],string]>).map(([key,label])=>({label,value:revenue.data!.orders_by_status[key]||0}))}/></div></>}</section>
+      <section className="stack"><div><h2>Propostas</h2><p className="subtle">Taxa sobre as propostas enviadas no período.</p></div>{proposals.isLoading?<Skeleton/>:proposals.isError?<ErrorState error={proposals.error} retry={()=>proposals.refetch()}/>:proposals.data&&<><div className="stat-grid"><StatCard label="Enviadas" value={number(proposals.data.sent)} icon={FileText}/><StatCard label="Aceitas" value={number(proposals.data.accepted)} icon={BarChart3}/><StatCard label="Taxa de aceite" value={proposals.data.acceptance_rate==null?'—':`${new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(proposals.data.acceptance_rate)}%`} icon={Wallet}/><StatCard label="Tempo médio até aceite" value={proposals.data.avg_days_to_accept==null?'—':`${new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(proposals.data.avg_days_to_accept)} dias`} icon={Clock3}/></div><div className="panel panel-pad"><h3>Propostas por status · total acumulado</h3><p className="subtle">{number(proposals.data.declined)} recusadas · {number(proposals.data.pending)} pendentes</p><Bars items={(Object.entries(proposalLabels).filter(([key])=>key!=='expired') as Array<[keyof ProposalReport['by_status'],string]>).map(([key,label])=>({label,value:proposals.data!.by_status[key]||0}))}/></div></>}</section></>}
+  </div>
+}
