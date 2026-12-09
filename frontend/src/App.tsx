@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useState} from 'react'
 import {Link,Navigate,NavLink,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
-import {Menu,Search,Sun,Moon,Wallet,FileText,ClipboardList,BarChart3} from 'lucide-react'
+import {Menu,Search,Sun,Moon,Wallet,FileText,ClipboardList,BarChart3,Handshake} from 'lucide-react'
 import {api,getSession,setSession,ws} from './lib/api'
 import {modules,engineIcons} from './lib/modules'
 import type {Session,Workspace} from './lib/types'
@@ -27,12 +27,14 @@ const ProposalsPage=lazy(()=>import('./features/sales/ProposalsPage'))
 const OrdersPage=lazy(()=>import('./features/sales/OrdersPage'))
 const ReportsPage=lazy(()=>import('./features/sales/ReportsPage'))
 const PublicProposalPage=lazy(()=>import('./features/public/PublicProposalPage'))
+const PartnersPage=lazy(()=>import('./features/partners/PartnersPage'))
 function SitesRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><SitesPage {...props}/></Suspense>}
 function ProposalsRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><ProposalsPage {...props}/></Suspense>}
 function OrdersRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><OrdersPage {...props}/></Suspense>}
 function ReportsRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><ReportsPage {...props}/></Suspense>}
-const workspaceModules=[...modules,{id:'proposals',engine:'Produção',label:'Propostas',permission:'proposals.view',route:'proposals',icon:FileText},{id:'orders',engine:'Produção',label:'Pedidos',permission:'orders.view',route:'orders',icon:ClipboardList},{id:'reports',engine:'Visão geral',label:'Relatórios',permission:'reports.view',route:'reports',icon:BarChart3}]
-const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,crm:CrmPage,tasks:TasksPage,catalog:CatalogPage,sites:SitesRoute,proposals:ProposalsRoute,orders:OrdersRoute,reports:ReportsRoute,credits:CreditsPage,audit:AuditPage}
+function PartnersRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><PartnersPage {...props}/></Suspense>}
+const workspaceModules=[...modules,{id:'proposals',engine:'Produção',label:'Propostas',permission:'proposals.view',route:'proposals',icon:FileText},{id:'orders',engine:'Produção',label:'Pedidos',permission:'orders.view',route:'orders',icon:ClipboardList},{id:'reports',engine:'Visão geral',label:'Relatórios',permission:'reports.view',route:'reports',icon:BarChart3},{id:'partners',engine:'Produção',label:'Parceiros',permission:'partners.view',route:'partners',icon:Handshake}]
+const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,crm:CrmPage,tasks:TasksPage,catalog:CatalogPage,sites:SitesRoute,proposals:ProposalsRoute,orders:OrdersRoute,reports:ReportsRoute,partners:PartnersRoute,credits:CreditsPage,audit:AuditPage}
 
 function WorkspaceApp(){
   const {slug=''}=useParams()
