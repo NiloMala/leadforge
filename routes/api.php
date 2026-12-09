@@ -12,16 +12,20 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\IntelligenceController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OpportunityController;
+use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PartnerController;
 use App\Http\Controllers\Api\V1\PipelineController;
 use App\Http\Controllers\Api\V1\PublicAccessRequestController;
+use App\Http\Controllers\Api\V1\PublicProposalController;
+use App\Http\Controllers\Api\V1\ProposalController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SiteController;
 use App\Http\Controllers\Api\V1\TaskController;
 use Illuminate\Support\Facades\Route;
 
-foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest', 'site', 'message', 'conversion'] as $param) {
+foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest', 'site', 'message', 'conversion', 'proposal', 'order'] as $param) {
     Route::pattern($param, '[0-9]+');
 }
 
@@ -29,6 +33,12 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
     // Landing page publica: solicitar acesso (sem login; limite por IP).
+    // Pagina publica de proposta: acesso por token (hash no banco), sem login.
+    Route::prefix('public/proposals/{token}')->where(['token' => '[A-Za-z0-9]{48}'])->middleware('throttle:public-proposal')->group(function () {
+        Route::get('/', [PublicProposalController::class, 'show']);
+        Route::post('accept', [PublicProposalController::class, 'accept']);
+        Route::post('decline', [PublicProposalController::class, 'decline']);
+    });
     Route::post('public/access-requests', [PublicAccessRequestController::class, 'store'])->middleware('throttle:access-request');
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -115,6 +125,23 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::post('sites/{site}/messages', [SiteController::class, 'composeMessage']);
             Route::post('sites/{site}/messages/{message}/sent', [SiteController::class, 'markSent']);
             Route::post('companies/{company}/opt-out', [SiteController::class, 'optOut']);
+
+            // Propostas, pedidos e relatorios comerciais
+            Route::get('proposals', [ProposalController::class, 'index']);
+            Route::post('proposals', [ProposalController::class, 'store']);
+            Route::get('proposals/{proposal}', [ProposalController::class, 'show']);
+            Route::patch('proposals/{proposal}', [ProposalController::class, 'update']);
+            Route::post('proposals/{proposal}/send', [ProposalController::class, 'send']);
+            Route::post('proposals/{proposal}/revoke-link', [ProposalController::class, 'revokeLink']);
+            Route::post('proposals/{proposal}/cancel', [ProposalController::class, 'cancel']);
+            Route::get('orders', [OrderController::class, 'index']);
+            Route::get('orders/{order}', [OrderController::class, 'show']);
+            Route::post('orders/{order}/payment', [OrderController::class, 'confirmPayment']);
+            Route::post('orders/{order}/checklist/{key}', [OrderController::class, 'checklist']);
+            Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+            Route::post('orders/{order}/refund', [OrderController::class, 'refund']);
+            Route::get('reports/revenue', [ReportController::class, 'revenue']);
+            Route::get('reports/proposals', [ReportController::class, 'proposals']);
 
             Route::get('members', [MemberController::class, 'index']);
 

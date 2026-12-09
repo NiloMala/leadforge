@@ -22,6 +22,11 @@ final class Permissions
     public const SITES_VIEW = 'sites.view';
     public const SITES_MANAGE = 'sites.manage';
     public const PARTNERS_VIEW = 'partners.view';
+    public const PROPOSALS_VIEW = 'proposals.view';
+    public const PROPOSALS_MANAGE = 'proposals.manage';
+    public const ORDERS_VIEW = 'orders.view';
+    public const ORDERS_MANAGE = 'orders.manage';
+    public const REPORTS_VIEW = 'reports.view';
 
     /** @return array<string,string> chave => descricao */
     public static function labels(): array
@@ -41,6 +46,11 @@ final class Permissions
             self::SITES_VIEW => 'Ver sites e mensagens de abordagem',
             self::SITES_MANAGE => 'Gerar, publicar e despublicar sites; compor mensagens de abordagem',
             self::PARTNERS_VIEW => 'Ver catalogo de parceiros, link de indicacao e extrato de comissoes',
+            self::PROPOSALS_VIEW => 'Ver propostas comerciais',
+            self::PROPOSALS_MANAGE => 'Criar, editar, enviar e cancelar propostas',
+            self::ORDERS_VIEW => 'Ver pedidos e onboarding',
+            self::ORDERS_MANAGE => 'Confirmar pagamento, atualizar checklist e cancelar pedidos',
+            self::REPORTS_VIEW => 'Ver relatorios de receita e propostas',
         ];
     }
 
@@ -64,6 +74,7 @@ final class Permissions
                     self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::COMPANIES_VIEW, self::COMPANIES_MANAGE,
                     self::SEARCHES_RUN, self::INTELLIGENCE_RUN, self::CRM_VIEW, self::CRM_MANAGE,
                     self::CREDITS_VIEW, self::AUDIT_VIEW, self::SITES_VIEW, self::SITES_MANAGE, self::PARTNERS_VIEW,
+                    self::PROPOSALS_VIEW, self::PROPOSALS_MANAGE, self::ORDERS_VIEW, self::ORDERS_MANAGE, self::REPORTS_VIEW,
                 ],
             ],
             'salesperson' => [
@@ -71,6 +82,7 @@ final class Permissions
                 'permissions' => [
                     self::DASHBOARD_VIEW, self::CATALOG_VIEW, self::COMPANIES_VIEW,
                     self::CRM_VIEW, self::CRM_MANAGE, self::SITES_VIEW, self::SITES_MANAGE,
+                    self::PROPOSALS_VIEW, self::PROPOSALS_MANAGE, self::ORDERS_VIEW,
                 ],
             ],
             'designer' => [

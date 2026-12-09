@@ -46,6 +46,12 @@ return [
         'visit_dedupe_minutes' => 30,
     ],
 
+    // Propostas comerciais (PRD secao 12): validade padrao do link e caminho publico da pagina de aceite.
+    'proposals' => [
+        'default_validity_days' => 15,
+        'public_path' => '/proposta/',
+    ],
+
     'search' => [
         'max_results' => 50,
         'default_results' => 20,

@@ -36,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
         // Descadastro publico dos sites: evita abuso por IP.
         RateLimiter::for('site-optout', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // Pagina publica de proposta: leitura/aceite limitados por IP + token (evita forca bruta e abuso).
+        RateLimiter::for('public-proposal', fn (Request $request) => Limit::perMinute(30)->by($request->ip().'|'.substr((string) $request->route('token'), 0, 12)));
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
     }
