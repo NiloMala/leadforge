@@ -13,6 +13,7 @@ use App\Models\Search;
 use App\Models\SiteAudit;
 use App\Models\Task;
 use App\Models\UsageEvent;
+use App\Support\BusinessPeriod;
 use Carbon\CarbonInterface;
 
 /** Metricas observadas a partir dos registros de origem (nada estimado). MRR/churn ainda nao existem. */
@@ -48,7 +49,7 @@ final class DashboardMetrics
         $open = Opportunity::query()->where('status', 'open');
 
         return [
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'period' => ['from' => BusinessPeriod::date($from), 'to' => BusinessPeriod::date($to)],
             'contains_demo_data' => Company::query()->where('is_demo', true)->exists(),
             'companies' => [
                 'total' => (int) $byStatus->sum(),

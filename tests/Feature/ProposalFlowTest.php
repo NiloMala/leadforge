@@ -325,4 +325,23 @@ class ProposalFlowTest extends TestCase
         $this->postJson($this->url($other, 'proposals'), ['company_id' => $foreign->id, 'title' => 'X', 'content' => $this->content()])
             ->assertStatus(422)->assertJsonValidationErrors('company_id');
     }
+
+    public function test_report_period_closes_on_the_business_day_not_utc(): void
+    {
+        // 22:30 em Brasilia de 10/12 = 01:30 UTC de 11/12: o front envia a data LOCAL (10/12).
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-11 01:30:00', 'UTC'));
+        [$ws, , $company, $opp] = $this->scenario();
+        $p = $this->createProposal($ws, $company, $opp);
+        $token = $this->postJson($this->url($ws, "proposals/{$p['id']}/send"))->json('token');
+        $this->postJson($this->publicUrl($token, '/accept'), ['name' => 'Joao da Silva', 'email' => 'j@x.test', 'agree' => true])->assertOk();
+
+        $this->getJson($this->url($ws, 'reports/proposals?from=2026-12-10&to=2026-12-10'))->assertOk()
+            ->assertJsonPath('sent', 1)->assertJsonPath('period.from', '2026-12-10')->assertJsonPath('period.to', '2026-12-10');
+        $this->getJson($this->url($ws, 'reports/revenue?from=2026-12-10&to=2026-12-10'))->assertOk()->assertJsonPath('orders_in_period', 1);
+        // Sem datas: o padrao tambem fecha no dia local (10/12), nao em 11/12.
+        $this->getJson($this->url($ws, 'reports/proposals'))->assertOk()->assertJsonPath('period.to', '2026-12-10')->assertJsonPath('sent', 1);
+        // O dia seguinte local nao contem nada.
+        $this->getJson($this->url($ws, 'reports/proposals?from=2026-12-11&to=2026-12-11'))->assertOk()->assertJsonPath('sent', 0);
+        $this->getJson($this->url($ws, 'dashboard?from=2026-12-10&to=2026-12-10'))->assertOk()->assertJsonPath('period.to', '2026-12-10');
+    }
 }

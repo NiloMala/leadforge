@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Models\Order;
 use App\Models\Proposal;
+use App\Support\BusinessPeriod;
 use App\Support\Permissions;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +26,7 @@ class ReportController extends ApiController
         $byStatus = Order::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
 
         return response()->json([
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'period' => ['from' => BusinessPeriod::date($from), 'to' => BusinessPeriod::date($to)],
             'source' => 'customer_contracts',
             'mrr_cents' => (int) $live()->sum('recurring_cents'),
             'active_recurring_orders' => $live()->where('recurring_cents', '>', 0)->count(),
@@ -52,7 +53,7 @@ class ReportController extends ApiController
         $byStatus = Proposal::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
 
         return response()->json([
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'period' => ['from' => BusinessPeriod::date($from), 'to' => BusinessPeriod::date($to)],
             'sent' => $sent,
             'accepted' => $accepted,
             'declined' => $declined,
@@ -64,13 +65,11 @@ class ReportController extends ApiController
         ]);
     }
 
-    /** @return array{0:Carbon,1:Carbon} */
+    /** @return array{0:Carbon,1:Carbon} limites em UTC, calculados no fuso do negocio */
     private function period(Request $request): array
     {
-        $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d']]);
-        $to = $request->query('to') ? Carbon::parse($request->query('to'))->endOfDay() : now()->endOfDay();
-        $from = $request->query('from') ? Carbon::parse($request->query('from'))->startOfDay() : $to->copy()->subDays(29)->startOfDay();
+        $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from']]);
 
-        return [$from, $to];
+        return BusinessPeriod::fromRequest($request);
     }
 }

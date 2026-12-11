@@ -7,6 +7,9 @@ use App\Services\Providers\WebsiteDiagnosticProvider;
 
 return [
 
+    // Fuso do negocio para fechar periodos de relatorios (o banco guarda UTC).
+    'timezone' => env('LEADFORGE_TIMEZONE', 'America/Sao_Paulo'),
+
     /*
     | Provedores de pesquisa de empresas (adaptadores). Para plugar uma fonte real
     | (ex.: Google Places), implemente App\Contracts\CompanySearchProvider e registre aqui.
