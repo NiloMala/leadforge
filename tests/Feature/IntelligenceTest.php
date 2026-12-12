@@ -148,4 +148,22 @@ class IntelligenceTest extends TestCase
             ->assertJsonPath('companies.total', 1)
             ->assertJsonPath('credits.available', 3);
     }
+
+    public function test_complete_filter_and_score_sort_do_not_prioritize_partial_scores(): void
+    {
+        [$ws, $owner] = $this->makeWorkspace();
+        $this->makeProduct($ws, 'Sistema', 'system', ['clinica'], null, 9990);
+        $partial = $this->makeCompany($ws, ['name' => 'So telefone', 'phone' => '12999991111']); // cobertura baixa, nota alta de contato
+        $full = $this->makeCompany($ws, ['name' => 'Aderente', 'segment' => 'clinica', 'phone' => '12999992222', 'rating' => 4.5, 'review_count' => 80]);
+        $this->inWorkspace($ws, function () use ($partial, $full) {
+            app(\App\Services\CompanyIngestor::class)->autoScore($partial);
+            app(\App\Services\CompanyIngestor::class)->autoScore($full);
+        });
+        Sanctum::actingAs($owner);
+
+        $this->assertTrue((bool) $this->getJson($this->url($ws, "companies/{$partial->id}"))->json('latest_score.incomplete'));
+        $this->assertFalse((bool) $this->getJson($this->url($ws, "companies/{$full->id}"))->json('latest_score.incomplete'));
+        $this->assertSame(['Aderente'], collect($this->getJson($this->url($ws, 'companies?complete=1'))->json('data'))->pluck('name')->all());
+        $this->assertSame(['Aderente', 'So telefone'], collect($this->getJson($this->url($ws, 'companies?sort=score'))->json('data'))->pluck('name')->all());
+    }
 }

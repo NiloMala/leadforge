@@ -31,19 +31,19 @@ const steps=[
   {icon:Workflow,title:'Acompanhar vendas',text:'Organize oportunidades no funil, registre tarefas, notas e histórico.'},
 ]
 
-const checklist=[
+const checklist:Array<{text:string;soon?:boolean|string}>=[
   {text:'Prospecção inteligente de empresas'},
   {text:'Diagnóstico e recomendações com evidências'},
-  {text:'Criação de sites e sistemas sob demanda',soon:true},
-  {text:'CRM, propostas, contratos e assinaturas',soon:'propostas: em breve'},
+  {text:'Criação de sites e oferta de sistemas SaaS prontos'},
+  {text:'CRM, propostas com aceite online e pedidos'},
 ]
 
 const ecosystem=[
   {icon:Search,color:'#38bdf8',label:['Encontrar','empresas']},
   {icon:Brain,color:'#22d3ee',label:['Identificar','necessidades']},
-  {icon:Monitor,color:'#38a1ff',label:['Criar','demonstrações'],soon:true},
+  {icon:Monitor,color:'#38a1ff',label:['Criar','demonstrações']},
   {icon:Handshake,color:'#37d48e',label:['Negociar','e fechar']},
-  {icon:Rocket,color:'#4b8dff',label:['Implantar','a solução'],soon:true},
+  {icon:Rocket,color:'#4b8dff',label:['Implantar','a solução']},
   {icon:RefreshCw,color:'#37d48e',label:['Gerar','recorrência'],soon:true},
 ]
 
@@ -81,7 +81,7 @@ export default function LandingPage(){
       </section>
 
       <section className="landing-section" id="como-funciona"><div className="landing-section-intro"><div><h2>Como funciona</h2><p>Um processo simples, apoiado pelas ferramentas já disponíveis.</p></div></div><div className="landing-steps">{steps.map((step,i)=><article className="landing-step" key={step.title}><div className="landing-step-number">{String(i+1).padStart(2,'0')}</div><step.icon size={25}/><h3>{step.title}</h3><p>{step.text}</p></article>)}</div></section>
-      <section className="landing-section" id="motores"><div className="landing-section-intro"><div><h2>Três motores, um caminho de evolução</h2><p>Comece pela prospecção. As próximas etapas estão identificadas com clareza.</p></div></div><div className="landing-engines">{(['Prospecção','Produção','Recorrência'] as const).map(name=>{const Icon=engineIcons[name];return <article className="landing-engine panel" key={name} style={{'--engine-color':engineColors[name]} as React.CSSProperties}><div className="landing-engine-icon"><Icon size={25}/></div><div className="row between"><h3>{name}</h3><Badge tone={name==='Prospecção'?'success':'warning'}>{name==='Prospecção'?'Disponível':'Em breve'}</Badge></div><p>{name==='Prospecção'?'Radar, diagnóstico, recomendações e CRM para organizar as vendas.':name==='Produção'?'O catálogo já organiza soluções; novos fluxos de produção ainda serão desenvolvidos.':'Recursos para receitas contínuas estão planejados para uma fase futura.'}</p></article>})}</div></section>
+      <section className="landing-section" id="motores"><div className="landing-section-intro"><div><h2>Três motores, um caminho de evolução</h2><p>Prospecção e produção já funcionam; a recorrência está em evolução.</p></div></div><div className="landing-engines">{(['Prospecção','Produção','Recorrência'] as const).map(name=>{const Icon=engineIcons[name];return <article className="landing-engine panel" key={name} style={{'--engine-color':engineColors[name]} as React.CSSProperties}><div className="landing-engine-icon"><Icon size={25}/></div><div className="row between"><h3>{name}</h3><Badge tone={name==='Recorrência'?'warning':'success'}>{name==='Recorrência'?'Em evolução':'Disponível'}</Badge></div><p>{name==='Prospecção'?'Radar, diagnóstico, recomendações e CRM para organizar as vendas.':name==='Produção'?'Fábrica de sites por segmento, catálogo com sistemas SaaS prontos, propostas com aceite online e pedidos com checklist de implantação.':'Programa de parceiros com comissões e relatório de receita recorrente (MRR). A cobrança automática de assinaturas ainda está planejada.'}</p></article>})}</div></section>
       <section className="landing-section landing-split" id="custos"><div><div className="landing-section-symbol"><Wallet size={27}/></div><h2>Controle de custos antes de executar</h2><p>Pesquisas e diagnósticos consomem créditos. A pesquisa mostra uma estimativa e o saldo antes da confirmação. O saldo reservado é ajustado ao consumo real após a operação.</p></div><div className="landing-detail-list"><div><CheckCircle2 size={19}/><span>Estimativa visível antes da pesquisa</span></div><div><CheckCircle2 size={19}/><span>Reserva do saldo durante o processamento</span></div><div><CheckCircle2 size={19}/><span>Histórico de movimentações e consumo</span></div></div></section>
       <section className="landing-section landing-split" id="seguranca"><div><div className="landing-section-symbol"><LockKeyhole size={27}/></div><h2>Espaços separados e ações rastreáveis</h2><p>Cada agência trabalha em seu workspace. Papéis e permissões definem o acesso, e a trilha de auditoria registra ações relevantes.</p></div><div className="landing-detail-list"><div><Building2 size={19}/><span>Dados isolados por workspace</span></div><div><ShieldCheck size={19}/><span>Permissões por perfil</span></div><div><ClipboardList size={19}/><span>Trilha de auditoria</span></div></div></section>
       <section className="landing-access" id="solicitar-acesso"><div><h2>Solicitar acesso</h2><p>Conte quem você é e como sua agência trabalha. Entraremos em contato pelo e-mail informado.</p></div><div className="panel panel-pad"><AccessForm/></div></section>

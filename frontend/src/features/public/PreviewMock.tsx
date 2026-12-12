@@ -6,23 +6,23 @@ import {LogoMark} from './Logo'
  * rotulada como tal na página. Módulos que ainda não existem aparecem esmaecidos com "em breve".
  */
 
-const nav=[
+const nav:Array<{icon:typeof Gauge;label:string;active?:boolean;soon?:boolean}>=[
   {icon:LayoutDashboard,label:'Dashboard',active:true},
   {icon:Radar,label:'Radar de Empresas'},
   {icon:Target,label:'Oportunidades'},
   {icon:Users,label:'CRM Comercial'},
   {icon:Store,label:'Catálogo'},
   {icon:Wallet,label:'Créditos'},
-  {icon:Gauge,label:'Fábrica de Sites',soon:true},
-  {icon:Handshake,label:'Propostas',soon:true},
+  {icon:Gauge,label:'Fábrica de Sites'},
+  {icon:Handshake,label:'Propostas'},
   {icon:Settings,label:'Configurações'},
 ]
 
-const kpis=[
+const kpis:Array<{icon:typeof Gauge;color:string;label:string;value:string;delta:string;soon?:boolean}>=[
   {icon:Building2,color:'#4b8dff',label:'Empresas prospectadas',value:'1.842',delta:'+28%'},
   {icon:Target,color:'#37d48e',label:'Oportunidades',value:'317',delta:'+41%'},
   {icon:Handshake,color:'#4bc7ff',label:'Vendas fechadas',value:'86',delta:'+32%'},
-  {icon:Wallet,color:'#f1b65a',label:'Receita recorrente (MRR)',value:'R$ 42.780',delta:'+36%',soon:true},
+  {icon:Wallet,color:'#f1b65a',label:'Receita recorrente (MRR)',value:'R$ 42.780',delta:'+36%'},
 ]
 
 const stages=[
@@ -60,7 +60,7 @@ export function PreviewMock(){
       </div>
       <div className="lp-mock-row lp-mock-row-b">
         <section className="lp-card lp-funnel"><h4><Filter size={13}/>CRM – Funil de Vendas<small>317 oportunidades em andamento</small></h4><div className="lp-stages">{stages.map(s=><div key={s.name} className="lp-stage" style={{background:s.color}}><small>{s.name}</small><b>{s.n}</b></div>)}</div><div className="lp-stage-cards">{stages.map(s=><div key={s.name}><i/><i/></div>)}</div></section>
-        <section className="lp-card lp-mrr dim"><h4>Receita Recorrente (MRR)<em>em breve</em></h4><b>R$ 42.780</b><span>↑ +36%</span><MrrChart/></section>
+        <section className="lp-card lp-mrr"><h4>Receita Recorrente (MRR)</h4><b>R$ 42.780</b><span>↑ +36%</span><MrrChart/></section>
       </div>
     </div>
   </div>

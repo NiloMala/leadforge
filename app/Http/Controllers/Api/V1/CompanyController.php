@@ -35,10 +35,18 @@ class CompanyController extends ApiController
                 ? $q->whereNotNull('website') : $q->whereNull('website'))
             // Somente celulares (11 digitos com 9 apos o DDD): os que provavelmente tem WhatsApp.
             ->when($request->has('whatsapp') && $request->boolean('whatsapp'), fn ($q) => $q->whereRaw('length(phone) = 11 and substr(phone, 3, 1) = ?', ['9']))
-            ->when($request->query('min_score'), function ($q, $min) {
+            ->when($request->query('min_score') || ($request->has('complete') && $request->boolean('complete')), function ($q) use ($request) {
                 $latest = OpportunityScore::query()->selectRaw('max(id)')->groupBy('company_id');
                 $q->whereIn('id', OpportunityScore::query()->select('company_id')
-                    ->whereIn('id', $latest)->where('score', '>=', (int) $min));
+                    ->whereIn('id', $latest)
+                    ->when($request->query('min_score'), fn ($w, $min) => $w->where('score', '>=', (int) $min))
+                    // complete=1: so score com cobertura suficiente (exclui "parcial"), para nao priorizar nota enganosa.
+                    ->when($request->has('complete') && $request->boolean('complete'), fn ($w) => $w->where('incomplete', false)));
+            })
+            // sort=score: melhores oportunidades primeiro; score completo antes de parcial, depois nota.
+            ->when($request->query('sort') === 'score', function ($q) {
+                $latest = fn (string $column) => OpportunityScore::query()->select($column)->whereColumn('company_id', 'companies.id')->orderByDesc('id')->limit(1);
+                $q->reorder()->orderBy($latest('incomplete'))->orderByDesc($latest('score'))->orderByDesc('id');
             });
 
         return $this->page($query->paginate($this->perPage($request)));
