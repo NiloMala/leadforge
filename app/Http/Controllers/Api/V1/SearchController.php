@@ -30,8 +30,12 @@ class SearchController extends ApiController
         $this->authorizeAbility(Permissions::SEARCHES_RUN);
         [$provider, $filters, $limit] = $this->parse($request);
 
+        $autoAudit = ! empty($filters['auto_audit']);
+
         return response()->json([
             'estimated_credits' => $provider->estimateCredits($filters, $limit),
+            // Diagnostico automatico (opcional) e cobrado a parte, 1 credito por empresa com site, ate este teto.
+            'auto_audit_max_credits' => $autoAudit ? min($limit, (int) config('leadforge.search.auto_audit_max')) * (int) config('leadforge.costs.audit_credits') : 0,
             'available_credits' => $credits->available(),
             'provider' => ['key' => $provider->key(), 'label' => $provider->label(), 'is_demo' => $provider->isDemo()],
         ]);
@@ -152,13 +156,14 @@ class SearchController extends ApiController
             'keyword' => ['nullable', 'string', 'max:120'],
             'has_website' => ['nullable', 'boolean'],
             'has_whatsapp' => ['nullable', 'boolean'],
+            'auto_audit' => ['nullable', 'boolean'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('leadforge.search.max_results')],
         ]);
 
         $provider = $this->providers->search($data['provider'] ?? $this->providers->defaultSearchKey());
         $limit = (int) ($data['limit'] ?? config('leadforge.search.default_results'));
         $filters = array_filter(
-            collect($data)->only(['city', 'state', 'category', 'keyword', 'has_website', 'has_whatsapp'])->all(),
+            collect($data)->only(['city', 'state', 'category', 'keyword', 'has_website', 'has_whatsapp', 'auto_audit'])->all(),
             fn ($v) => $v !== null
         );
 

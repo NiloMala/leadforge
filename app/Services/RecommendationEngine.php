@@ -50,6 +50,10 @@ final class RecommendationEngine
                 $next = $audit ? 'Avaliar manualmente a aderencia antes de abordar.' : 'Executar o diagnostico digital da empresa.';
             }
 
+            if ($product->partner_product_id && ($partner = $product->partner) && $partner['active']) {
+                $rationale .= ' Sistema pronto para contratar, com link de indicacao e comissao de '.rtrim(rtrim(number_format((float) $partner['commission_percent'], 2, ',', ''), '0'), ',').'%.';
+            }
+
             $drafts[] = [
                 'product' => $product,
                 'confidence' => $confidence,

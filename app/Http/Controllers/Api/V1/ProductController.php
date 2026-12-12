@@ -30,6 +30,16 @@ class ProductController extends ApiController
         return $this->page($query->paginate($this->perPage($request)));
     }
 
+    /** Traz os SaaS parceiros para o catalogo deste workspace (cria os que faltam e atualiza os ja trazidos). */
+    public function syncPartners(\App\Services\PartnerCatalog $catalog, AuditLogger $audit): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::CATALOG_MANAGE);
+        $result = $catalog->sync();
+        $audit->record('catalog.partner_synced', null, $result);
+
+        return response()->json($result);
+    }
+
     public function show(int $product): JsonResponse
     {
         $this->authorizeAbility(Permissions::CATALOG_VIEW);

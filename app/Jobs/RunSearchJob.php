@@ -6,6 +6,7 @@ use App\Models\Search;
 use App\Models\SearchResult;
 use App\Models\Workspace;
 use App\Services\AuditLogger;
+use App\Services\AutoAuditService;
 use App\Services\CompanyIngestor;
 use App\Services\CreditService;
 use App\Services\ProviderRegistry;
@@ -62,6 +63,9 @@ class RunSearchJob implements ShouldQueue
                 'finished_at' => now(),
             ]);
             $audit->record('search.completed', $search, ['results' => count($rows), 'credits' => $charged]);
+
+            // Opcional (opt-in): diagnostica as empresas com site e recalcula o score ao fim de cada diagnostico.
+            app(AutoAuditService::class)->run($search->fresh(), $this->workspaceId);
         });
     }
 

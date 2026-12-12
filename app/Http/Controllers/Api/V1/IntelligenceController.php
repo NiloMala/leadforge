@@ -91,7 +91,7 @@ class IntelligenceController extends ApiController
             'findings' => $findings,
             'score' => OpportunityScore::query()->where('company_id', $company->id)->latest('id')->first(),
             'recommendations' => Recommendation::query()
-                ->with('product:id,name,kind')->where('company_id', $company->id)->orderBy('id')->get(),
+                ->with('product:id,name,kind,partner_product_id')->where('company_id', $company->id)->orderBy('id')->get(),
         ];
     }
 }

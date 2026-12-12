@@ -53,6 +53,8 @@ final class WorkspaceProvisioner
                         'kind' => $kind,
                     ]);
                 }
+                // Catalogo inicial: SaaS parceiros ativos ja entram como solucoes ofertaveis.
+                app(PartnerCatalog::class)->sync();
             });
 
             return $workspace;

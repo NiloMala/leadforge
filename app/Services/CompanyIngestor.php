@@ -36,6 +36,13 @@ final class CompanyIngestor
         $email = isset($row['email']) ? strtolower(trim((string) $row['email'])) : null;
         $state = isset($row['state']) && trim((string) $row['state']) !== '' ? strtoupper(substr(trim((string) $row['state']), 0, 2)) : null;
         $website = $this->nullable($row['website'] ?? null);
+        $segment = in_array($segment, Segments::keys(), true) ? $segment : null;
+        $inferred = false;
+        if ($segment === null) {
+            // Sem segmento declarado: infere pela categoria do Google / nome. E marcado como inferido (corrigivel).
+            $segment = Segments::infer($this->nullable($row['category'] ?? null), trim((string) ($row['name'] ?? '')));
+            $inferred = $segment !== null;
+        }
 
         return [
             'name' => trim((string) ($row['name'] ?? '')),
@@ -43,7 +50,8 @@ final class CompanyIngestor
             'external_id' => $this->nullable($row['external_id'] ?? null),
             'cnpj' => Normalize::cnpj($row['cnpj'] ?? null),
             'category' => $this->nullable($row['category'] ?? null),
-            'segment' => in_array($segment, Segments::keys(), true) ? $segment : null,
+            'segment' => $segment,
+            'segment_inferred' => $inferred,
             'website' => $website,
             'domain' => Normalize::domain($website),
             'phone' => Normalize::phone($row['phone'] ?? null),
@@ -72,11 +80,12 @@ final class CompanyIngestor
     {
         $normalized = $this->normalizeRow($row);
 
-        return DB::transaction(function () use ($normalized, $source, $dataOrigin, $license, $isDemo) {
+        $changed = false;
+        $result = DB::transaction(function () use ($normalized, $source, $dataOrigin, $license, $isDemo, &$changed) {
             [$match, $kind] = $this->findMatch($normalized, $source);
 
             if ($match !== null && $kind === 'merged') {
-                $this->merge($match, $normalized);
+                $changed = $this->merge($match, $normalized);
                 $this->recordSource($match, $normalized, $source, $dataOrigin, $license);
 
                 return ['outcome' => 'merged', 'company' => $match, 'match' => $match, 'row' => $normalized];
@@ -87,9 +96,27 @@ final class CompanyIngestor
 
             $company = $this->createCompany($normalized, $source, $isDemo);
             $this->recordSource($company, $normalized, $source, $dataOrigin, $license);
+            $changed = true;
 
             return ['outcome' => 'created', 'company' => $company, 'match' => null, 'row' => $normalized];
         });
+
+        // Pontuacao e recomendacoes automaticas (so dados ja observados; nao gasta credito nem rede).
+        if ($changed && $result['company'] !== null) {
+            $this->autoScore($result['company']);
+        }
+
+        return $result;
+    }
+
+    /** Calcula score e recomendacoes de uma empresa recem-gravada/atualizada. Falha de calculo nunca derruba a ingestao. */
+    public function autoScore(Company $company): void
+    {
+        try {
+            app(IntelligenceService::class)->refresh($company);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** Ingere e registra o resultado na pesquisa/importacao. @param array<string,mixed> $license */
@@ -128,6 +155,7 @@ final class CompanyIngestor
                 $outcome = 'created';
             }
             $result->update(['outcome' => $outcome, 'company_id' => $company->id, 'payload' => null]);
+            $this->autoScore($company);
 
             return $result;
         });
@@ -186,6 +214,7 @@ final class CompanyIngestor
     {
         return Company::create([
             'name' => $n['name'],
+            'segment_inferred' => (bool) ($n['segment_inferred'] ?? false),
             'source' => $source,
             'external_id' => $n['external_id'],
             'status' => 'new',
@@ -195,16 +224,23 @@ final class CompanyIngestor
     }
 
     /** @param array<string,mixed> $n */
-    private function merge(Company $company, array $n): void
+    private function merge(Company $company, array $n): bool
     {
         foreach (self::MERGE_FIELDS as $field) {
             if (blank($company->{$field}) && filled($n[$field] ?? null)) {
                 $company->{$field} = $n[$field];
+                if ($field === 'segment') {
+                    $company->segment_inferred = (bool) ($n['segment_inferred'] ?? false);
+                }
             }
         }
         if ($company->isDirty()) {
             $company->save();
+
+            return true;
         }
+
+        return false;
     }
 
     /** @param array<string,mixed> $n @param array<string,mixed> $license */

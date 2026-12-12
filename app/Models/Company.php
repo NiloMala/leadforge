@@ -23,6 +23,7 @@ class Company extends TenantModel
     {
         return [
             'is_demo' => 'boolean',
+            'segment_inferred' => 'boolean',
             'do_not_contact' => 'boolean',
             'do_not_contact_at' => 'datetime',
             'rating' => 'float',

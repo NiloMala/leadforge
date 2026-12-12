@@ -58,6 +58,8 @@ return [
     'search' => [
         'max_results' => 50,
         'default_results' => 20,
+        // Diagnostico automatico opcional (opt-in por pesquisa): teto de empresas diagnosticadas por pesquisa.
+        'auto_audit_max' => 25,
     ],
 
     'import' => [

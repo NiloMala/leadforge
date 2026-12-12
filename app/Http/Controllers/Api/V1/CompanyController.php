@@ -95,6 +95,9 @@ class CompanyController extends ApiController
             'email' => ['sometimes', 'nullable', 'email', 'max:190'],
         ]);
 
+        if (array_key_exists('segment', $data)) {
+            $data['segment_inferred'] = false; // quem edita assume o segmento: deixa de ser inferencia
+        }
         if (array_key_exists('website', $data)) {
             $data['domain'] = Normalize::domain($data['website']);
         }
@@ -104,6 +107,9 @@ class CompanyController extends ApiController
 
         $model->fill($data)->save();
         $audit->record('company.updated', $model, ['fields' => array_keys($data)]);
+        if (array_intersect(array_keys($data), ['segment', 'website', 'phone', 'email'])) {
+            app(CompanyIngestor::class)->autoScore($model); // dados de aderencia/contato mudaram
+        }
 
         return response()->json($model->fresh(['sources', 'latestScore']));
     }

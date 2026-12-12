@@ -136,3 +136,16 @@ Os sites gerados pela plataforma são servidos **pelo próprio Laravel**, por Ho
 - O aceite é simples (nome, e-mail, data, IP e hash do conteúdo): **não equivale a assinatura qualificada** e a página pública diz isso.
 - Pagamento: v1 é **manual** (`POST orders/{id}/payment`, auditado). Quando houver provedor de pagamento, a confirmação deve vir de webhook autenticado, nunca do retorno visual do checkout (PRD §12).
 - Relatórios: `GET reports/revenue` (MRR só de pedidos pagos e ativos, separado da receita pontual; é receita de contratos vendidos a clientes finais, não da assinatura da plataforma) e `GET reports/proposals` (taxa de aceite sobre as enviadas no período; `null` quando não houve envio).
+
+## Máquina de prospecção: segmento, score automático e SaaS parceiros no catálogo
+
+- Migração `2026_12_12_000011` (`companies.segment_inferred`, `products.partner_product_id`): rode `migrate --force`. Sem permissões novas.
+- **Segmento inferido:** empresas sem segmento declarado recebem um segmento deduzido da categoria do Google e do nome (`Segments::infer`, regras por palavra, sem acento; nunca chuta: sem indício fica vazio). Fica marcado `segment_inferred = true` e deixa de ser inferido quando alguém edita o segmento.
+- **Score e recomendações automáticos:** toda empresa criada/atualizada por pesquisa, CSV, cadastro manual ou revisão de duplicata é pontuada na hora, só com dados já observados (sem custo de crédito nem rede). O score continua honesto: mostra a cobertura e não inventa a dimensão "lacuna digital" sem diagnóstico.
+- **Diagnóstico automático (opcional):** `auto_audit: true` na pesquisa diagnostica as empresas **com site**, 1 crédito cada, até `leadforge.search.auto_audit_max` (25) por pesquisa; sem saldo, para sem derrubar a pesquisa. `searches/estimate` devolve `auto_audit_max_credits`.
+- **SaaS parceiros no catálogo:** cada SaaS parceiro ativo vira produto `system` no catálogo do workspace (preço mensal do parceiro, segmentos, `partner` com comissão e link de indicação). Entra sozinho ao criar o workspace e quando o superadmin cria/altera o parceiro; `POST catalog/partner-products/sync` faz sob demanda. Produto desligado pelo usuário nunca é reativado pela sincronização.
+- **Preencher o que já existe em produção** (empresas antigas sem segmento/score e catálogo dos workspaces atuais):
+  ```bash
+  sudo -u USUARIO_SITE /usr/local/lsws/lsphp83/bin/php artisan leadforge:intelligence:refresh --dry-run   # mostra o que mudaria
+  sudo -u USUARIO_SITE /usr/local/lsws/lsphp83/bin/php artisan leadforge:intelligence:refresh             # aplica (--workspace=slug, --all para recalcular todos)
+  ```

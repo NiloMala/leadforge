@@ -42,6 +42,7 @@ class AdminPartnerController extends Controller
 
         $product = PartnerProduct::create(array_merge($data, ['slug' => $slug]));
         $audit->record('admin.partner_product.created', $product, ['name' => $product->name], $request->user()->id);
+        app(\App\Services\PartnerCatalog::class)->syncAll();
 
         return response()->json($product, 201);
     }
@@ -53,6 +54,7 @@ class AdminPartnerController extends Controller
         unset($data['slug']);
         $model->fill($data)->save();
         $audit->record('admin.partner_product.updated', $model, ['fields' => array_keys($data)], $request->user()->id);
+        app(\App\Services\PartnerCatalog::class)->syncAll();
 
         return response()->json($model->fresh());
     }

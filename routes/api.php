@@ -74,6 +74,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('partners/statement', [PartnerController::class, 'statement']);
 
             // Catalogo
+            Route::post('catalog/partner-products/sync', [ProductController::class, 'syncPartners']);
             Route::get('catalog/products', [ProductController::class, 'index']);
             Route::post('catalog/products', [ProductController::class, 'store']);
             Route::get('catalog/products/{product}', [ProductController::class, 'show']);
