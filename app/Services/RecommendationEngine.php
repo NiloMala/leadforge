@@ -41,17 +41,17 @@ final class RecommendationEngine
             if ($supporting->isNotEmpty()) {
                 $confidence = $supporting->contains(fn ($f) => $f->confidence === 'high') ? 'high' : 'medium';
                 $reasons = $supporting->map(fn ($f) => $labels[$f->type] ?? $f->type)->unique()->implode('; ');
-                $rationale = "Diagnostico registrou: {$reasons}. O produto \"{$product->name}\" atende o segmento ".(Segments::LABELS[$company->segment] ?? $company->segment).'.';
-                $next = 'Revisar as evidencias do diagnostico e preparar a abordagem.';
+                $rationale = "Diagnóstico registrou: {$reasons}. O produto \"{$product->name}\" atende o segmento ".(Segments::LABELS[$company->segment] ?? $company->segment).'.';
+                $next = 'Revisar as evidências do diagnóstico e preparar a abordagem.';
             } else {
                 $confidence = 'low';
                 $rationale = "O produto \"{$product->name}\" atende o segmento ".(Segments::LABELS[$company->segment] ?? $company->segment)
-                    .($audit ? ', mas o diagnostico nao registrou lacuna que o justifique.' : '; ainda nao ha diagnostico para sustentar a recomendacao.');
-                $next = $audit ? 'Avaliar manualmente a aderencia antes de abordar.' : 'Executar o diagnostico digital da empresa.';
+                    .($audit ? ', mas o diagnóstico não registrou lacuna que o justifique.' : '; ainda não há diagnóstico para sustentar a recomendação.');
+                $next = $audit ? 'Avaliar manualmente a aderência antes de abordar.' : 'Executar o diagnóstico digital da empresa.';
             }
 
             if ($product->partner_product_id && ($partner = $product->partner) && $partner['active']) {
-                $rationale .= ' Sistema pronto para contratar, com link de indicacao e comissao de '.rtrim(rtrim(number_format((float) $partner['commission_percent'], 2, ',', ''), '0'), ',').'%.';
+                $rationale .= ' Sistema pronto para contratar, com link de indicação e comissão de '.rtrim(rtrim(number_format((float) $partner['commission_percent'], 2, ',', ''), '0'), ',').'%.';
             }
 
             $drafts[] = [
@@ -64,8 +64,9 @@ final class RecommendationEngine
             ];
         }
 
-        usort($drafts, fn ($a, $b) => [self::CONFIDENCE_ORDER[$a['confidence']], $a['product']->referenceValueCents() * -1]
-            <=> [self::CONFIDENCE_ORDER[$b['confidence']], $b['product']->referenceValueCents() * -1]);
+        // Na mesma confianca, sistemas parceiros (prontos para vender, com comissao) vem primeiro.
+        usort($drafts, fn ($a, $b) => [self::CONFIDENCE_ORDER[$a['confidence']], $a['product']->partner_product_id ? 0 : 1, $a['product']->referenceValueCents() * -1]
+            <=> [self::CONFIDENCE_ORDER[$b['confidence']], $b['product']->partner_product_id ? 0 : 1, $b['product']->referenceValueCents() * -1]);
 
         return DB::transaction(function () use ($company, $drafts) {
             Recommendation::query()->where('company_id', $company->id)->delete();

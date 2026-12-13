@@ -182,7 +182,7 @@ class ProspectingMachineTest extends TestCase
 
         $rec = $this->getJson($this->url($ws, "companies/{$company['id']}/intelligence"))->assertOk()->json('recommendations.0');
         $this->assertSame('BarberFlow', $rec['product']['name']);
-        $this->assertStringContainsString('comissao de 30%', $rec['rationale']);
+        $this->assertStringContainsString('comissão de 30%', $rec['rationale']);
         $this->assertStringContainsString('?ref=', $rec['product']['partner']['referral_url']);
     }
 
