@@ -130,6 +130,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             // Propostas, pedidos e relatorios comerciais
             Route::get('proposals', [ProposalController::class, 'index']);
             Route::post('proposals', [ProposalController::class, 'store']);
+            Route::post('proposals/quick-batch', [ProposalController::class, 'quickBatch']);
+            Route::post('companies/{company}/quick-proposal', [ProposalController::class, 'quick']);
             Route::get('proposals/{proposal}', [ProposalController::class, 'show']);
             Route::patch('proposals/{proposal}', [ProposalController::class, 'update']);
             Route::post('proposals/{proposal}/send', [ProposalController::class, 'send']);

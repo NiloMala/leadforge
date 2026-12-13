@@ -64,9 +64,9 @@ final class RecommendationEngine
             ];
         }
 
-        // Na mesma confianca, sistemas parceiros (prontos para vender, com comissao) vem primeiro.
-        usort($drafts, fn ($a, $b) => [self::CONFIDENCE_ORDER[$a['confidence']], $a['product']->partner_product_id ? 0 : 1, $a['product']->referenceValueCents() * -1]
-            <=> [self::CONFIDENCE_ORDER[$b['confidence']], $b['product']->partner_product_id ? 0 : 1, $b['product']->referenceValueCents() * -1]);
+        // Na mesma confianca, sistemas parceiros (prontos para vender, com comissao) vem primeiro, os especificos do segmento antes dos universais.
+        usort($drafts, fn ($a, $b) => [self::CONFIDENCE_ORDER[$a['confidence']], $a['product']->partner_product_id ? 0 : 1, count($a['product']->segments ?? []), $a['product']->referenceValueCents() * -1]
+            <=> [self::CONFIDENCE_ORDER[$b['confidence']], $b['product']->partner_product_id ? 0 : 1, count($b['product']->segments ?? []), $b['product']->referenceValueCents() * -1]);
 
         return DB::transaction(function () use ($company, $drafts) {
             Recommendation::query()->where('company_id', $company->id)->delete();

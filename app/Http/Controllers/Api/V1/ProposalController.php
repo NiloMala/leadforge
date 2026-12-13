@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Models\Opportunity;
 use App\Models\Proposal;
 use App\Sales\ProposalContent;
+use App\Models\Company;
 use App\Services\ProposalService;
+use App\Services\QuickProposalService;
 use App\Support\Permissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -100,6 +102,43 @@ class ProposalController extends ApiController
         ]);
     }
 
+    /** Empresa + produto -> oportunidade, proposta enviada e mensagem de WhatsApp prontas. */
+    public function quick(Request $request, int $company, QuickProposalService $quick): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::PROPOSALS_MANAGE);
+        $this->authorizeAbility(Permissions::CRM_MANAGE);
+        $data = $request->validate([
+            'product_id' => ['nullable', 'integer', $this->scopedExists('products')],
+            'send' => ['sometimes', 'boolean'],
+        ]);
+
+        return response()->json($quick->run(Company::query()->findOrFail($company), $data['product_id'] ?? null, (bool) ($data['send'] ?? true), $this->publicBase()));
+    }
+
+    /** Lote: ate 25 empresas, cada uma com o produto da melhor recomendacao (ou o produto informado). */
+    public function quickBatch(Request $request, QuickProposalService $quick): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::PROPOSALS_MANAGE);
+        $this->authorizeAbility(Permissions::CRM_MANAGE);
+        $data = $request->validate([
+            'company_ids' => ['required', 'array', 'min:1', 'max:25'],
+            'company_ids.*' => ['integer', $this->scopedExists('companies')],
+            'product_id' => ['nullable', 'integer', $this->scopedExists('products')],
+        ]);
+
+        $results = [];
+        $skipped = [];
+        foreach (Company::query()->whereIn('id', array_unique($data['company_ids']))->get() as $company) {
+            try {
+                $results[] = $quick->run($company, $data['product_id'] ?? null, true, $this->publicBase());
+            } catch (ValidationException $e) {
+                $skipped[] = ['company_id' => $company->id, 'name' => $company->name, 'reason' => collect($e->errors())->flatten()->first()];
+            }
+        }
+
+        return response()->json(['created' => $results, 'skipped' => $skipped]);
+    }
+
     public function revokeLink(int $proposal): JsonResponse
     {
         $this->authorizeAbility(Permissions::PROPOSALS_MANAGE);
@@ -127,12 +166,17 @@ class ProposalController extends ApiController
         return $proposal->toArray();
     }
 
-    private function publicUrl(string $token): string
+    private function publicBase(): string
     {
         $scheme = config('leadforge.sites.scheme', 'https');
         $host = config('leadforge.sites.app_host');
 
-        return $scheme.'://'.$host.rtrim((string) config('leadforge.proposals.public_path', '/proposta/'), '/').'/'.$token;
+        return $scheme.'://'.$host.rtrim((string) config('leadforge.proposals.public_path', '/proposta/'), '/');
+    }
+
+    private function publicUrl(string $token): string
+    {
+        return $this->publicBase().'/'.$token;
     }
 
     /** @return array<string,mixed> mesmas regras do conteudo, mas todas opcionais (PATCH) */
