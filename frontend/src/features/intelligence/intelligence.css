@@ -1,0 +1,2 @@
+.intelligence-layout{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.intelligence-layout{grid-template-columns:minmax(0,1fr)}.intelligence-layout .row{flex-wrap:wrap}}
