@@ -11,6 +11,7 @@ use App\Services\AuditLogger;
 use App\Services\CreditService;
 use App\Services\IntelligenceService;
 use App\Services\ProviderRegistry;
+use App\Support\ApproachMessage;
 use App\Support\Permissions;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -84,6 +85,7 @@ class IntelligenceController extends ApiController
     private function payload(Company $company): array
     {
         $audit = SiteAudit::query()->where('company_id', $company->id)->latest('id')->first();
+        $sender = \App\Models\Workspace::query()->find($this->workspaceId())?->name;
         $findings = $audit && $audit->status === 'succeeded' ? $audit->findings()->orderBy('id')->get() : [];
 
         return [
@@ -91,7 +93,14 @@ class IntelligenceController extends ApiController
             'findings' => $findings,
             'score' => OpportunityScore::query()->where('company_id', $company->id)->latest('id')->first(),
             'recommendations' => Recommendation::query()
-                ->with('product:id,name,kind,partner_product_id')->where('company_id', $company->id)->orderBy('id')->get(),
+                ->with('product:id,name,slug,kind,description,partner_product_id')->where('company_id', $company->id)->orderBy('id')->get()
+                ->each(function (Recommendation $r) use ($company, $sender) {
+                    if ($r->product === null) {
+                        return;
+                    }
+                    $opening = ApproachMessage::opening($company, $r->product, $sender);
+                    $r->setAttribute('approach', ['opening' => $opening, 'whatsapp_url' => ApproachMessage::whatsappUrl($company->phone, $opening)]);
+                }),
         ];
     }
 }

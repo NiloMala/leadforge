@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Proposal;
 use App\Models\Recommendation;
 use App\Models\Workspace;
+use App\Support\ApproachMessage;
 use App\Tenancy\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -89,7 +90,8 @@ final class QuickProposalService
 
             $partner = $product->partner;
             $workspace = Workspace::query()->find($this->current->requireId());
-            $message = $url ? $this->message($company, $product, $url, $workspace?->name, $partner['referral_url'] ?? null) : null;
+            $message = $url ? ApproachMessage::proposal($company, $product, $url, $workspace?->name, $partner['referral_url'] ?? null, $monthly ?: null, $setup ?: null) : null;
+            $opening = ApproachMessage::opening($company, $product, $workspace?->name);
 
             return [
                 'company_id' => $company->id,
@@ -103,7 +105,9 @@ final class QuickProposalService
                 'public_url' => $url,
                 'referral_url' => $partner['referral_url'] ?? null,
                 'message' => $message,
-                'whatsapp_url' => $message ? $this->whatsappUrl($company->phone, $message) : null,
+                'whatsapp_url' => $message ? ApproachMessage::whatsappUrl($company->phone, $message) : null,
+                'opening_message' => $opening,
+                'opening_whatsapp_url' => ApproachMessage::whatsappUrl($company->phone, $opening),
                 'mailto_url' => $message && $company->email
                     ? 'mailto:'.$company->email.'?subject='.rawurlencode("Proposta — {$product->name}").'&body='.rawurlencode($message)
                     : null,
@@ -118,29 +122,5 @@ final class QuickProposalService
             ->first(fn ($r) => $r->product && $r->product->available && ($r->product->priceCents('setup') || $r->product->priceCents('recurring')));
 
         return $rec?->product;
-    }
-
-    private function message(Company $company, Product $product, string $url, ?string $sender, ?string $referral): string
-    {
-        $text = "Olá! Aqui é da ".($sender ?: 'nossa equipe').". Preparei uma proposta do {$product->name} para a {$company->name}: {$url}";
-        $text .= "\n\nÉ só abrir o link para ver valores e aceitar online.";
-        if ($referral) {
-            $text .= "\nSe preferir testar antes, comece por aqui: {$referral}";
-        }
-
-        return $text;
-    }
-
-    private function whatsappUrl(?string $phone, string $message): ?string
-    {
-        $digits = preg_replace('/\D+/', '', (string) $phone);
-        if ($digits === '' || strlen($digits) < 10) {
-            return null;
-        }
-        if (strlen($digits) <= 11) {
-            $digits = '55'.$digits;
-        }
-
-        return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
     }
 }

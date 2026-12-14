@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Company;
+use App\Models\Product;
+
+/**
+ * Mensagens de abordagem por WhatsApp. Duas peças:
+ *  - opening(): primeiro contato, SEM link e terminando em pergunta curta (pede licença antes de mandar material;
+ *    responde mais e respeita quem nao quer receber). Sempre inclui a saida "e so avisar".
+ *  - proposal(): mensagem com o link da proposta, para quando ja ha interesse (ou o usuario quer ir direto).
+ * Textos prudentes: descrevem o que o sistema faz, sem prometer resultado.
+ */
+final class ApproachMessage
+{
+    public static function opening(Company $company, Product $product, ?string $sender): string
+    {
+        $who = $sender ?: 'nossa equipe';
+        $city = $company->city ? " em {$company->city}" : '';
+        $site = $company->website ? null : "Reparei que não achei um site de vocês no Google";
+
+        $hook = $site && ! self::isSaas($product)
+            ? "Falo da {$who}. {$site}, e isso faz o cliente ir para o concorrente."
+            : "Falo da {$who}. Vi a {$company->name}{$city} e acho que o {$product->name} pode ajudar vocês.";
+
+        return "Olá, tudo bem? Falo com o responsável pela {$company->name}?\n\n"
+            .$hook."\n\n"
+            .self::benefit($company, $product)."\n\n"
+            .'Posso te enviar um resumo de 1 minuto? Se não for o momento ou preferir não receber mensagens, é só me avisar.';
+    }
+
+    public static function proposal(Company $company, Product $product, string $url, ?string $sender, ?string $referral, ?int $monthlyCents = null, ?int $setupCents = null): string
+    {
+        $who = $sender ?: 'nossa equipe';
+        $text = "Olá! Aqui é da {$who}. Preparei uma proposta do {$product->name} para a {$company->name}, com valores e condições:\n{$url}";
+
+        $prices = [];
+        if ($setupCents) {
+            $prices[] = 'implantação '.self::brl($setupCents);
+        }
+        if ($monthlyCents) {
+            $prices[] = 'mensalidade '.self::brl($monthlyCents);
+        }
+        if ($prices) {
+            $text .= "\n\nResumo: ".implode(' + ', $prices).'. Dá para aceitar online, sem burocracia.';
+        }
+        if ($referral) {
+            $text .= $product->slug === 'hub'
+                ? "\n\nSe preferir ver na prática, o teste é grátis por 7 dias, sem cartão: {$referral}"
+                : "\n\nSe preferir testar antes: {$referral}";
+        }
+
+        return $text."\n\nQualquer dúvida, é só responder por aqui.";
+    }
+
+    public static function whatsappUrl(?string $phone, string $message): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+        if ($digits === '' || strlen($digits) < 10) {
+            return null;
+        }
+        if (strlen($digits) <= 11) {
+            $digits = '55'.$digits;
+        }
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
+    }
+
+    private static function benefit(Company $company, Product $product): string
+    {
+        return match ($product->slug) {
+            'barberflow' => 'O BarberFlow é um sistema de agendamento e gestão para barbearias: o cliente marca o horário sozinho, recebe lembrete automático e você tem menos faltas e menos recado perdido no WhatsApp.',
+            'clinigest' => 'O CliniGest organiza agenda, pacientes e prontuários da clínica em um só lugar, com confirmação de consultas para ajudar a reduzir faltas.',
+            'odontogest' => 'O OdontoGest reúne agenda, fichas dos pacientes e orçamentos do consultório em um só lugar, para a equipe gastar menos tempo com papel e planilha.',
+            'sistemaescola' => 'O Sistema Escola cuida de matrículas, mensalidades e comunicação com os pais em um só sistema, para a secretaria trabalhar com menos retrabalho.',
+            'hub' => 'O Hub TeAtende junta WhatsApp, CRM e IA: toda conversa em um lugar, funil de vendas e respostas automáticas quando ninguém pode atender. Dá para testar 7 dias grátis, sem cartão.',
+            default => self::isSaas($product)
+                ? ($product->description ?: "O {$product->name} foi pensado para o dia a dia de negócios como o de vocês.")
+                : ($company->website
+                    ? "Trabalho com {$product->name} para negócios como o de vocês, e posso mostrar um exemplo pronto."
+                    : 'Posso montar uma página profissional, com WhatsApp e mapa, para o cliente encontrar e chamar vocês em um clique.'),
+        };
+    }
+
+    private static function isSaas(Product $product): bool
+    {
+        return $product->kind === 'system' || $product->partner_product_id !== null;
+    }
+
+    private static function brl(int $cents): string
+    {
+        return 'R$ '.number_format($cents / 100, 2, ',', '.');
+    }
+}

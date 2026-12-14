@@ -13,7 +13,9 @@ A API já está no ar (`/api/v1`, Sanctum). Você só altera `frontend/`; **não
   "one_time_cents": 0, "recurring_cents": 5900,
   "public_url": "https://leadforge.teatende.online/proposta/…",
   "referral_url": "https://barberflow.teatende.online/?ref=…",   // só para sistema parceiro
-  "message": "Olá! Aqui é da … Preparei uma proposta …",
+  "message": "Olá! Aqui é da … Preparei uma proposta …",          // mensagem COM o link da proposta (para quando já há interesse)
+  "opening_message": "Olá, tudo bem? Falo com o responsável pela …", // PRIMEIRO CONTATO: sem link, termina em pergunta e oferece saída
+  "opening_whatsapp_url": "https://wa.me/…?text=…",
   "whatsapp_url": "https://wa.me/5512999991111?text=…",          // null se a empresa não tem telefone válido
   "mailto_url": "mailto:…"                                       // null se não tem e-mail
 }
@@ -25,6 +27,7 @@ Erros 422 com mensagem em português (`errors.company_id`, `errors.product_id`):
 
 ## 1. Gaveta da empresa e cartões de recomendação
 - Em **cada cartão de recomendação** (incluindo "Sistema pronto para oferecer"), o botão principal passa a ser **"Enviar proposta"** (envia para o produto daquele cartão). "Criar oportunidade" vira ação secundária.
+- Cada recomendação já traz `approach.opening` e `approach.whatsapp_url` (primeiro contato, sem link). A gaveta já mostra essa mensagem editável com "Abrir WhatsApp da empresa" — **não remova**. O painel abaixo é o passo seguinte: ofereça no topo um seletor "Primeiro contato (sem link)" / "Com a proposta" que alterna entre `opening_message` e `message`.
 - Ao concluir, abra um painel **"Proposta enviada"** com: número, valores (implantação e mensalidade, formatados em R$), o texto de `message` **editável** (textarea), e os botões **"Abrir WhatsApp"** (`whatsapp_url`, nova aba; se a mensagem foi editada, recompor o link com `https://wa.me/<mesmo número>?text=<texto editado>`), **"Copiar link da proposta"** (`public_url`), **"Copiar mensagem"** e **"Enviar por e-mail"** (`mailto_url`, só se existir). Se `whatsapp_url` for `null`, explique "Empresa sem WhatsApp válido. Copie a mensagem e envie por outro canal."
 - Aviso fixo e discreto: "O envio é feito por você: o LeadForge não dispara mensagem sozinho."
 - Ao reabrir uma recomendação cuja proposta já foi enviada, o botão mostra **"Reenviar / ver proposta"** (o servidor devolve a mesma proposta) com link para `/propostas/{proposal_id}`.

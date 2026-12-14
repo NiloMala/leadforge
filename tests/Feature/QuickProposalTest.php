@@ -75,6 +75,26 @@ class QuickProposalTest extends TestCase
         $this->getJson($this->url($ws, 'proposals'))->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_approach_messages_are_personal_short_and_always_offer_an_exit(): void
+    {
+        [$ws] = $this->setupWorkspace();
+        $company = $this->postJson($this->url($ws, 'companies'), ['name' => 'Barbearia Navalha', 'segment' => 'barbearia', 'city' => 'Caraguatatuba', 'phone' => '12999991111'])->assertCreated()->json();
+
+        $rec = $this->getJson($this->url($ws, "companies/{$company['id']}/intelligence"))->assertOk()->json('recommendations.0');
+        $opening = $rec['approach']['opening'];
+        $this->assertStringContainsString('Barbearia Navalha', $opening);
+        $this->assertStringContainsString('Caraguatatuba', $opening);
+        $this->assertStringContainsString('BarberFlow', $opening);
+        $this->assertStringContainsString('preferir não receber', $opening);
+        $this->assertStringNotContainsString('http', $opening, 'o primeiro contato nao leva link');
+        $this->assertLessThan(700, mb_strlen($opening));
+        $this->assertStringStartsWith('https://wa.me/5512999991111?text=', $rec['approach']['whatsapp_url']);
+
+        $r = $this->postJson($this->url($ws, "companies/{$company['id']}/quick-proposal"))->assertOk()->json();
+        $this->assertSame($opening, $r['opening_message']);
+        $this->assertStringContainsString('mensalidade R$ 59,00', $r['message']);
+    }
+
     public function test_quick_proposal_refuses_do_not_contact_and_products_without_price(): void
     {
         [$ws] = $this->setupWorkspace();
