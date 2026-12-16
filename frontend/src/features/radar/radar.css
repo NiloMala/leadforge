@@ -8,7 +8,11 @@
   .radar-results .data-table td:not(:first-child,:last-child)::before{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:3px}
   .radar-results .data-table td:nth-child(2)::before{content:'Local'}
   .radar-results .data-table td:nth-child(3)::before{content:'Segmento'}
-  .radar-results .data-table td:nth-child(4)::before{content:'Status'}
-  .radar-results .data-table td:nth-child(5)::before{content:'Score'}
+  .radar-results .data-table td:nth-child(4)::before{content:'Fonte'}
+  .radar-results .data-table td:nth-child(5)::before{content:'Status'}
+  .radar-results .data-table td:nth-child(6)::before{content:'Score'}
   .radar-results .table-footer{flex-wrap:wrap}
 }
+.radar-campaign-help{margin:-6px 0 14px}
+.agent-note{min-width:0;overflow-wrap:anywhere}
+.agent-note .textarea{width:100%}

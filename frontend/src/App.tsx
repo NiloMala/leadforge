@@ -16,6 +16,7 @@ import {RadarPage} from './features/radar/RadarPage'
 import {SearchesPage} from './features/radar/SearchesPage'
 import {IntelligencePage} from './features/intelligence/IntelligencePage'
 import {WhoOpenedPage} from './features/engagement/WhoOpenedPage'
+import {IntegrationsPage} from './features/integrations/IntegrationsPage'
 import {CrmPage} from './features/crm/CrmPage'
 import {TasksPage} from './features/crm/TasksPage'
 import {CreditsPage} from './features/credits/CreditsPage'
@@ -35,7 +36,7 @@ function OrdersRoute(props:{slug:string;workspace:Workspace}){return <Suspense f
 function ReportsRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><ReportsPage {...props}/></Suspense>}
 function PartnersRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><PartnersPage {...props}/></Suspense>}
 const workspaceModules=[...modules,{id:'proposals',engine:'Produção',label:'Propostas',permission:'proposals.view',route:'proposals',icon:FileText},{id:'orders',engine:'Produção',label:'Pedidos',permission:'orders.view',route:'orders',icon:ClipboardList},{id:'reports',engine:'Visão geral',label:'Relatórios',permission:'reports.view',route:'reports',icon:BarChart3},{id:'partners',engine:'Produção',label:'Parceiros',permission:'partners.view',route:'partners',icon:Handshake}]
-const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,engagement:WhoOpenedPage,crm:CrmPage,tasks:TasksPage,catalog:CatalogPage,sites:SitesRoute,proposals:ProposalsRoute,orders:OrdersRoute,reports:ReportsRoute,partners:PartnersRoute,credits:CreditsPage,audit:AuditPage}
+const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,engagement:WhoOpenedPage,crm:CrmPage,tasks:TasksPage,catalog:CatalogPage,sites:SitesRoute,proposals:ProposalsRoute,orders:OrdersRoute,reports:ReportsRoute,partners:PartnersRoute,credits:CreditsPage,integrations:IntegrationsPage,audit:AuditPage}
 
 function WorkspaceApp(){
   const {slug=''}=useParams()

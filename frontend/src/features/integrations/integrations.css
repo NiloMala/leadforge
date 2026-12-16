@@ -1,0 +1,6 @@
+.integrations-page{min-width:0}
+.integrations-table-wrap{overflow-x:auto}
+.integrations-table{min-width:620px}
+.integrations-code{display:block;max-width:100%;overflow-x:auto;overflow-wrap:anywhere;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:12px;line-height:1.6}
+pre.integrations-code{white-space:pre;overflow-wrap:normal}
+@media(max-width:700px){.integrations-table-wrap{overflow:visible}.integrations-table,.integrations-table tbody,.integrations-table tr,.integrations-table td{display:block;width:100%;min-width:0}.integrations-table thead{display:none}.integrations-table tr{padding:14px;border-bottom:1px solid var(--line)}.integrations-table tr:last-child{border-bottom:0}.integrations-table td{border:0;padding:4px 0;overflow-wrap:anywhere}.integrations-table td:not(:first-child)::before{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}.integrations-table td:nth-child(2)::before{content:'Situação'}.integrations-table td:nth-child(3)::before{content:'Criada em'}.integrations-table td:nth-child(4)::before{content:'Último uso'}.integrations-table td:nth-child(5)::before{content:'Ação'}}

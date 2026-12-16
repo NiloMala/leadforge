@@ -1,4 +1,4 @@
-import {Activity,Building2,Eye,Globe2,LayoutDashboard,Layers3,ListTodo,Repeat2,Search,ShieldCheck,Wallet,Workflow} from 'lucide-react'
+import {Activity,Building2,Eye,Globe2,LayoutDashboard,Layers3,ListTodo,PlugZap,Repeat2,Search,ShieldCheck,Wallet,Workflow} from 'lucide-react'
 export const modules=[
   {id:'dashboard',engine:'Visão geral',label:'Dashboard',permission:'dashboard.view',route:'dashboard',icon:LayoutDashboard},
   {id:'radar',engine:'Prospecção',label:'Radar de empresas',permission:'companies.view',route:'radar',icon:Building2},
@@ -9,6 +9,7 @@ export const modules=[
   {id:'catalog',engine:'Produção',label:'Catálogo de soluções',permission:'catalog.view',route:'catalog',icon:Layers3},
   {id:'sites',engine:'Produção',label:'Sites',permission:'sites.view',route:'sites',icon:Globe2},
   {id:'credits',engine:'Administração',label:'Créditos e consumo',permission:'credits.view',route:'credits',icon:Wallet},
+  {id:'integrations',engine:'Administração',label:'Integrações',permission:'integrations.manage',route:'integrations',icon:PlugZap},
   {id:'audit',engine:'Administração',label:'Auditoria',permission:'audit.view',route:'audit',icon:ShieldCheck},
 ] as const
 export const engineIcons={Prospecção:Search,Produção:Layers3,Recorrência:Repeat2,Administração:ShieldCheck}
