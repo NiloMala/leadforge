@@ -33,6 +33,15 @@ class CompanyController extends ApiController
             ->when($request->has('is_demo'), fn ($q) => $q->where('is_demo', $request->boolean('is_demo')))
             ->when($request->has('has_website'), fn ($q) => $request->boolean('has_website')
                 ? $q->whereNotNull('website') : $q->whereNull('website'))
+            // Identidade digital (dado informado por agentes): filtros combinaveis, ex.: sem site + Instagram ativo + nota >= 4,5.
+            ->when($request->query('min_rating'), fn ($q, $v) => $q->where('rating', '>=', (float) $v))
+            ->when($request->query('min_reviews'), fn ($q, $v) => $q->where('review_count', '>=', (int) $v))
+            ->when($request->query('min_followers'), fn ($q, $v) => $q->where('instagram_followers', '>=', (int) $v))
+            ->when($request->has('instagram_active') && $request->boolean('instagram_active'), fn ($q) => $q->where('instagram_last_post_on', '>=', now()->subDays(30)->toDateString()))
+            ->when($request->has('online_booking'), fn ($q) => $request->boolean('online_booking') ? $q->where('online_booking', true) : $q->where('online_booking', false))
+            ->when($request->query('site_type'), fn ($q, $v) => $q->where('site_type', $v))
+            ->when($request->query('site_quality'), fn ($q, $v) => $q->where('site_quality', $v))
+            ->when($request->query('campaign'), fn ($q, $v) => $q->whereIn('id', \App\Models\ProspectIntake::query()->select('company_id')->where('campaign', $v)))
             // Somente celulares (11 digitos com 9 apos o DDD): os que provavelmente tem WhatsApp.
             ->when($request->has('whatsapp') && $request->boolean('whatsapp'), fn ($q) => $q->whereRaw('length(phone) = 11 and substr(phone, 3, 1) = ?', ['9']))
             ->when($request->query('min_score') || ($request->has('complete') && $request->boolean('complete')), function ($q) use ($request) {

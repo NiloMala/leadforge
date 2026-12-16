@@ -23,13 +23,36 @@ Cria empresas e as coloca no funil, na etapa **Novo**, já com a oportunidade, o
 - Máximo **50 empresas por lote**. Telefone e WhatsApp em qualquer formato (o sistema normaliza); o WhatsApp tem prioridade como telefone principal.
 - `avaliacao` de 0 a 5; `score` de 0 a 100; `uf` com 2 letras.
 
+### Identidade digital (campos estruturados, todos opcionais)
+Em vez de texto livre no `diagnostico`, envie estes campos. Eles viram dado filtrável no Radar (ex.: sem site + Instagram ativo + nota acima de 4,5).
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `bairro`, `cnpj`, `razao_social` | texto | CNPJ também ajuda a detectar duplicada |
+| `telefone` (fixo) e `whatsapp` (celular) | texto | mande separados; o WhatsApp vira o telefone principal e o fixo é guardado à parte |
+| `site` | URL | **só o site próprio**. Página de Instagram/Facebook, linktree, WhatsApp, iFood ou diretório é reconhecida como `rede_social` e **não conta como site** |
+| `site_qualidade` | `atualizado` \| `defasado` \| `nao_avaliado` | só vale para site próprio |
+| `instagram` | `@usuario` ou URL | normalizado para `@usuario` |
+| `instagram_seguidores` | inteiro | |
+| `instagram_ultimo_post` | `AAAA-MM-DD` | não pode ser data futura; "Instagram ativo" = post nos últimos 30 dias |
+| `facebook`, `google_maps_url` | texto/URL | |
+| `agendamento_online` | `true` / `false` / `null` | `null` = não verificado |
+| `especialidades` | lista de textos (ou texto separado por vírgula) | até 10 |
+| `canais` | lista de `{ "tipo": "youtube", "url": "..." }` | até 10 (YouTube, TikTok, Doctoralia, iFood...) |
+| `identidade_digital` | texto | resumo livre das evidências |
+
+**Não invente dado**: campo sem evidência fica vazio/`null`. Tudo isto é **informado pelo agente** e não verificado pelo LeadForge.
+
+### Filtros no Radar (`GET /companies`)
+`has_website=0|1`, `site_type=rede_social|proprio`, `site_quality=...`, `min_rating=4.5`, `min_reviews=50`, `min_followers=1000`, `instagram_active=1`, `online_booking=0|1`, `campaign=<nome da campanha>`, além dos filtros que já existiam (`segment`, `city`, `min_score`...).
+
 Resposta (HTTP 200; um erro em uma empresa não derruba as outras):
 ```json
 { "campanha": "...", "resumo": { "criadas": 4, "duplicadas": 1, "erros": 0 },
   "resultados": [
     { "indice": 0, "nome": "Art Dent...", "resultado": "criada", "id": 12, "oportunidade_id": 31 },
     { "indice": 1, "nome": "Odonto Vida", "resultado": "duplicada", "id": 7, "motivo": "telefone" },
-    { "indice": 2, "nome": "", "resultado": "erro", "motivo": "O campo nome é obrigatório." } ] }
+    { "indice": 2, "nome": "", "resultado": "erro", "motivo": "Campo inválido: nome (required)" } ] }
 ```
 `motivo` de duplicada: `telefone` (mesmo telefone normalizado), `nome_cidade` (mesmo nome na mesma cidade) ou `cadastro_semelhante` (mesmo site/CNPJ ou nome muito parecido com contato em comum).
 

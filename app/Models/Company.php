@@ -29,6 +29,11 @@ class Company extends TenantModel
             'rating' => 'float',
             'review_count' => 'integer',
             'verified_at' => 'datetime',
+            'instagram_followers' => 'integer',
+            'instagram_last_post_on' => 'date:Y-m-d',
+            'online_booking' => 'boolean',
+            'specialties' => 'array',
+            'channels' => 'array',
         ];
     }
 

@@ -11,6 +11,7 @@ use App\Services\AuditLogger;
 use App\Services\CompanyIngestor;
 use App\Services\OpportunityService;
 use App\Services\QuickProposalService;
+use App\Support\DigitalIdentity;
 use App\Support\Normalize;
 use App\Support\Permissions;
 use Illuminate\Http\JsonResponse;
@@ -62,18 +63,42 @@ class ProspectingIntakeController extends ApiController
                 'oportunidade' => ['nullable', 'string', 'max:3000'],
                 'mensagem_sugerida' => ['nullable', 'string', 'max:3000'],
                 'score' => ['nullable', 'integer', 'between:0,100'],
+                'bairro' => ['nullable', 'string', 'max:120'],
+                'cnpj' => ['nullable', 'string', 'max:20'],
+                'razao_social' => ['nullable', 'string', 'max:190'],
+                'facebook' => ['nullable', 'string', 'max:190'],
+                'google_maps_url' => ['nullable', 'string', 'max:500'],
+                'especialidades' => ['nullable'],
+                'site_qualidade' => ['nullable', 'in:atualizado,defasado,nao_avaliado'],
+                'instagram_seguidores' => ['nullable', 'integer', 'min:0'],
+                'instagram_ultimo_post' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+                'agendamento_online' => ['nullable', 'boolean'],
+                'identidade_digital' => ['nullable', 'string', 'max:3000'],
+                'canais' => ['nullable', 'array', 'max:10'],
             ]);
             if ($v->fails()) {
-                $results[] = $label + ['resultado' => 'erro', 'motivo' => $v->errors()->first()];
+                $failed = $v->failed();
+                $field = (string) array_key_first($failed);
+                $rule = strtolower((string) array_key_first($failed[$field] ?? []));
+                $results[] = $label + ['resultado' => 'erro', 'motivo' => "Campo inválido: {$field} ({$rule})"];
                 $count['erros']++;
 
                 continue;
             }
 
             $phone = Normalize::phone($item['whatsapp'] ?? null) ?: Normalize::phone($item['telefone'] ?? null);
+            // Pagina de rede social / link-na-bio NAO e site proprio: nao conta como "tem site".
+            [$website, $siteType] = DigitalIdentity::classifySite($item['site'] ?? null);
+            $channels = DigitalIdentity::channels($item['canais'] ?? []);
+            if ($siteType === 'rede_social') {
+                $channels = DigitalIdentity::channels(array_merge($channels, [['tipo' => 'site_declarado', 'url' => $item['site']]]));
+            }
+            $instagram = DigitalIdentity::instagramHandle($item['instagram'] ?? null) ?? DigitalIdentity::instagramHandle($siteType === 'rede_social' ? ($item['site'] ?? null) : null);
+            $landline = Normalize::phoneKind($item['telefone'] ?? null) === 'landline' ? Normalize::phone($item['telefone']) : null;
             $row = [
                 'name' => $item['nome'], 'category' => $item['segmento'] ?? null, 'city' => $item['cidade'] ?? null, 'state' => $item['uf'] ?? null,
-                'address' => $item['endereco'] ?? null, 'phone' => $phone, 'website' => $item['site'] ?? null,
+                'address' => $item['endereco'] ?? null, 'phone' => $phone, 'website' => $website,
+                'neighborhood' => $item['bairro'] ?? null, 'cnpj' => $item['cnpj'] ?? null, 'legal_name' => $item['razao_social'] ?? null,
                 'rating' => $item['avaliacao'] ?? null, 'review_count' => $item['qtd_avaliacoes'] ?? null,
             ];
 
@@ -96,7 +121,20 @@ class ProspectingIntakeController extends ApiController
                     continue;
                 }
 
-                $company->forceFill(['instagram' => $this->nullable($item['instagram'] ?? null)])->save();
+                $company->forceFill([
+                    'instagram' => $instagram,
+                    'landline' => $landline,
+                    'facebook' => $this->nullable($item['facebook'] ?? null),
+                    'google_maps_url' => $this->nullable($item['google_maps_url'] ?? null),
+                    'instagram_followers' => $item['instagram_seguidores'] ?? null,
+                    'instagram_last_post_on' => $item['instagram_ultimo_post'] ?? null,
+                    'online_booking' => array_key_exists('agendamento_online', $item) && $item['agendamento_online'] !== null ? (bool) $item['agendamento_online'] : null,
+                    'site_type' => $siteType,
+                    'site_quality' => $siteType === 'proprio' ? ($item['site_qualidade'] ?? null) : null,
+                    'specialties' => DigitalIdentity::specialties($item['especialidades'] ?? null) ?: null,
+                    'channels' => $channels ?: null,
+                    'digital_identity' => $this->nullable($item['identidade_digital'] ?? null),
+                ])->save();
                 ProspectIntake::create([
                     'company_id' => $company->id,
                     'integration_id' => $integrationId,

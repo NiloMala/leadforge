@@ -92,6 +92,18 @@ final class AiMessageService
             'avaliacoes' => $company->review_count,
             'tem_site' => (bool) $company->website,
             'achados_do_diagnostico' => $findings,
+            // Informado por agente externo (nao verificado pelo sistema): usar com cautela ou omitir.
+            'informado_pelo_agente_nao_verificado' => array_filter([
+                'bairro' => $company->neighborhood,
+                'especialidades' => $company->specialties,
+                'instagram' => $company->instagram,
+                'instagram_seguidores' => $company->instagram_followers,
+                'instagram_ultimo_post' => $company->instagram_last_post_on?->toDateString(),
+                'agendamento_online' => $company->online_booking,
+                'tipo_de_site' => $company->site_type,
+                'qualidade_do_site' => $company->site_quality,
+                'resumo_identidade_digital' => $company->digital_identity ? mb_substr($company->digital_identity, 0, 600) : null,
+            ], fn ($v) => $v !== null && $v !== [] && $v !== ''),
             'produto' => $product->name,
             'o_que_o_produto_faz' => ApproachMessage::benefit($company, $product),
             'remetente' => $sender,
@@ -107,7 +119,7 @@ final class AiMessageService
         $system = "Você escreve mensagens de WhatsApp em português do Brasil para prospecção de pequenos negócios locais. Regras obrigatórias: "
             ."tom humano, educado e direto, sem 'Prezado' e sem exagero; no máximo 450 caracteres (220 para o objetivo 'parágrafo'); no máximo 1 emoji; "
             ."use apenas os fatos informados e não invente nada (sem números, prazos, preços, resultados ou depoimentos); "
-            ."cite UM detalhe específico da empresa quando houver (cidade, nota pública, ausência de site, achado do diagnóstico); "
+            ."cite UM detalhe específico da empresa quando houver (cidade, bairro, especialidade, nota pública, ausência de site, achado do diagnóstico); fatos em 'informado_pelo_agente_nao_verificado' podem não ser exatos: cite de forma suave (por exemplo 'vi que vocês...') ou omita, nunca como certeza; "
             ."termine com uma pergunta curta e de fácil resposta; "
             ."no primeiro contato inclua uma saída gentil (por exemplo 'se não for o momento, é só me avisar'); "
             ."não inclua nenhum link além de 'link_permitido' (e só quando ele existir). "

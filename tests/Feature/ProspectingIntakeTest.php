@@ -176,4 +176,47 @@ class ProspectingIntakeTest extends TestCase
         Sanctum::actingAs($this->makeMember($ws, 'salesperson'));
         $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'C', 'empresas' => [['nome' => 'Y']]])->assertForbidden();
     }
+
+    public function test_structured_digital_identity_is_stored_and_filterable(): void
+    {
+        [$ws, $owner, $token] = $this->withMuseToken();
+        $this->asMuse($token);
+        $r = $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'Identidade', 'empresas' => [
+            ['nome' => 'Clinica A', 'cidade' => 'Caraguatatuba', 'telefone' => '(12) 3882-1000', 'whatsapp' => '12 99777-1001', 'bairro' => 'Centro',
+                'cnpj' => '11.222.333/0001-81', 'razao_social' => 'Clinica A Ltda', 'avaliacao' => 4.8, 'qtd_avaliacoes' => 210,
+                'site' => 'https://www.instagram.com/clinicaa/', 'facebook' => 'facebook.com/clinicaa', 'google_maps_url' => 'https://maps.app.goo.gl/abc',
+                'especialidades' => ['Implantes', 'Ortodontia', 'Implantes'], 'instagram_seguidores' => 5400, 'instagram_ultimo_post' => now()->subDays(3)->toDateString(),
+                'agendamento_online' => false, 'identidade_digital' => 'Instagram ativo, sem site próprio.', 'canais' => [['tipo' => 'youtube', 'url' => 'https://youtube.com/@clinicaa']]],
+            ['nome' => 'Clinica B', 'cidade' => 'Caraguatatuba', 'telefone' => '12997772002', 'site' => 'https://clinicab.com.br', 'site_qualidade' => 'defasado',
+                'avaliacao' => 3.9, 'instagram' => '@clinicab', 'instagram_seguidores' => 300, 'instagram_ultimo_post' => now()->subDays(200)->toDateString(), 'agendamento_online' => true],
+            ['nome' => 'Clinica C', 'cidade' => 'Ubatuba', 'telefone' => '12997773003', 'site' => 'https://linktr.ee/clinicac', 'instagram_ultimo_post' => '2999-01-01'],
+        ]])->assertOk()->json();
+        $this->assertSame(['criadas' => 2, 'duplicadas' => 0, 'erros' => 1], $r['resumo']);
+        $this->assertStringContainsString('instagram_ultimo_post', $r['resultados'][2]['motivo']);
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => '']);
+        Sanctum::actingAs($owner);
+        $a = Company::withoutGlobalScopes()->where('name', 'Clinica A')->first();
+        $this->assertNull($a->website, 'pagina de Instagram nao e site proprio');
+        $this->assertSame('rede_social', $a->site_type);
+        $this->assertSame('@clinicaa', $a->instagram);
+        $this->assertSame('12997771001', $a->phone, 'WhatsApp vira o telefone principal');
+        $this->assertSame('1238821000', $a->landline);
+        $this->assertSame(['Implantes', 'Ortodontia'], $a->specialties);
+        $this->assertFalse($a->online_booking);
+        $this->assertSame('Centro', $a->neighborhood);
+        $this->assertSame('Clinica A Ltda', $a->legal_name);
+        $this->assertSame('rede_social', collect($a->channels)->firstWhere('url', 'https://www.instagram.com/clinicaa/')['tipo'] === 'site_declarado' ? 'rede_social' : 'x');
+        $this->assertNull(Company::withoutGlobalScopes()->where('name', 'Clinica B')->value('site_type') === 'proprio' ? null : 'x');
+
+        // "sem site + Instagram ativo + nota >= 4,5" e "sem agendamento online"
+        $names = fn (string $qs) => collect($this->getJson($this->url($ws, "companies?{$qs}"))->assertOk()->json('data'))->pluck('name')->all();
+        $this->assertSame(['Clinica A'], $names('has_website=0&instagram_active=1&min_rating=4.5'));
+        $this->assertSame(['Clinica B'], $names('has_website=1&site_quality=defasado'));
+        $this->assertSame(['Clinica A'], $names('online_booking=0'));
+        $this->assertSame(['Clinica A'], $names('min_followers=1000'));
+        $this->assertSame(['Clinica A', 'Clinica B'], collect($names('campaign=Identidade'))->sort()->values()->all());
+        $this->assertSame([], $names('campaign=Outra'));
+    }
 }
