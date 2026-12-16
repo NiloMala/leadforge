@@ -7,7 +7,8 @@ import './integrations.css'
 
 type Integration={id:number;name:string;status:'active'|'revoked';created_at:string;last_used_at:string|null;revoked_at:string|null}
 type CreatedIntegration={id:number;name:string;token:string;warning:string}
-const apiBase=(import.meta.env.VITE_API_URL as string|undefined)?.replace(/\/$/,'')||'http://localhost:8000/api/v1'
+const rawBase=(import.meta.env.VITE_API_URL as string|undefined)?.replace(/\/$/,'')||'http://localhost:8000/api/v1'
+const apiBase=rawBase.startsWith('/')?`${window.location.origin}${rawBase}`:rawBase
 
 export function IntegrationsPage({slug,workspace}:{slug:string;workspace:Workspace}){
   const [open,setOpen]=useState(false)
