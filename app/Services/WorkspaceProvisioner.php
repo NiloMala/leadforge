@@ -97,7 +97,7 @@ final class WorkspaceProvisioner
     }
 
     /** Slugs que colidiriam com rotas do SPA (/admin, /login...) ou da infraestrutura. */
-    public const RESERVED_SLUGS = ['admin', 'conta', 'login', 'logout', 'api', 'up', 'assets', 'public', 'leadforge', 'app', 'www', 'workspace', 'workspaces'];
+    public const RESERVED_SLUGS = ['admin', 'conta', 'login', 'logout', 'api', 'up', 'assets', 'public', 'leadforge', 'app', 'www', 'workspace', 'workspaces', 'apresentacao', 'proposta'];
 
     private function uniqueSlug(string $name): string
     {

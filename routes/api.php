@@ -21,7 +21,9 @@ use App\Http\Controllers\Api\V1\ProposalController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\ShowcaseController;
 use App\Http\Controllers\Api\V1\SiteController;
+use App\Http\Controllers\PublicShowcaseController;
 use App\Http\Controllers\Api\V1\TaskController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +36,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
     // Landing page publica: solicitar acesso (sem login; limite por IP).
     // Pagina publica de proposta: acesso por token (hash no banco), sem login.
+    Route::post('public/showcases/{token}/ping', [PublicShowcaseController::class, 'ping'])->where(['token' => '[A-Za-z0-9]{32}'])->middleware('throttle:240,1');
     Route::prefix('public/proposals/{token}')->where(['token' => '[A-Za-z0-9]{48}'])->middleware('throttle:public-proposal')->group(function () {
         Route::get('/', [PublicProposalController::class, 'show']);
         Route::post('accept', [PublicProposalController::class, 'accept']);
@@ -132,6 +135,10 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::post('proposals', [ProposalController::class, 'store']);
             Route::post('proposals/quick-batch', [ProposalController::class, 'quickBatch']);
             Route::post('companies/{company}/quick-proposal', [ProposalController::class, 'quick']);
+            Route::post('companies/{company}/showcases', [ShowcaseController::class, 'store']);
+            Route::post('companies/{company}/ai-message', [ShowcaseController::class, 'aiMessage'])->middleware('throttle:30,1');
+            Route::get('companies/{company}/engagement', [ShowcaseController::class, 'engagement']);
+            Route::get('engagement/hot', [ShowcaseController::class, 'hot']);
             Route::get('proposals/{proposal}', [ProposalController::class, 'show']);
             Route::patch('proposals/{proposal}', [ProposalController::class, 'update']);
             Route::post('proposals/{proposal}/send', [ProposalController::class, 'send']);

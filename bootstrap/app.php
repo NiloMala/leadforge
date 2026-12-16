@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             // Sites de proposta: servidos por Host ({subdominio}.teatende.online), sem sessao/cookies.
             \Illuminate\Support\Facades\Route::middleware([])->group(base_path('routes/sites.php'));
+            // Apresentacoes comerciais rastreaveis (host do painel, caminho /apresentacao/{token}).
+            \Illuminate\Support\Facades\Route::middleware(['throttle:120,1'])->group(base_path('routes/public.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

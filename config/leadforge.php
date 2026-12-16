@@ -27,6 +27,14 @@ return [
     // Custos em creditos.
     'costs' => [
         'audit_credits' => 1,
+        'ai_message_credits' => 1,
+    ],
+
+    // IA para personalizar mensagens de abordagem (API da Anthropic). Sem chave, tudo cai no modelo de texto fixo.
+    'ai' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('LEADFORGE_AI_MODEL', 'claude-haiku-5-5'),
+        'timeout' => 25,
     ],
 
     /*

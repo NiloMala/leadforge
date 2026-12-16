@@ -54,6 +54,22 @@ final class ApproachMessage
         return $text."\n\nQualquer dúvida, é só responder por aqui.";
     }
 
+    /** Segundo toque: leva a apresentacao (link rastreavel) para quem aceitou receber o resumo. */
+    public static function showcase(Company $company, Product $product, string $url, ?string $sender): string
+    {
+        $who = $sender ?: 'nossa equipe';
+
+        return "Combinado! Aqui é da {$who}. Montei uma apresentação rápida do {$product->name} pensando na {$company->name}, leva 1 minuto:\n{$url}\n\nSe fizer sentido, me diga e eu preparo uma proposta com os valores.";
+    }
+
+    /** Follow-up para quem ja abriu a apresentacao (nao afirma que viu; oferece ajuda). */
+    public static function afterViewed(Company $company, Product $product, ?string $sender): string
+    {
+        $who = $sender ?: 'nossa equipe';
+
+        return "Olá! Aqui é da {$who}. Passando para saber se ficou alguma dúvida sobre o {$product->name} para a {$company->name}. Posso te explicar rapidinho por aqui ou preparar uma proposta com os valores. O que prefere?";
+    }
+
     public static function whatsappUrl(?string $phone, string $message): ?string
     {
         $digits = preg_replace('/\D+/', '', (string) $phone);
@@ -67,7 +83,7 @@ final class ApproachMessage
         return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
     }
 
-    private static function benefit(Company $company, Product $product): string
+    public static function benefit(Company $company, Product $product): string
     {
         return match ($product->slug) {
             'barberflow' => 'O BarberFlow é um sistema de agendamento e gestão para barbearias: o cliente marca o horário sozinho, recebe lembrete automático e você tem menos faltas e menos recado perdido no WhatsApp.',

@@ -116,7 +116,7 @@ final class QuickProposalService
     }
 
     /** Produto da melhor recomendacao ja calculada; sem recomendacao, o primeiro produto com preco para o segmento. */
-    private function topProduct(Company $company): ?Product
+    public function topProduct(Company $company): ?Product
     {
         $rec = Recommendation::query()->where('company_id', $company->id)->orderBy('id')->with('product.prices')->get()
             ->first(fn ($r) => $r->product && $r->product->available && ($r->product->priceCents('setup') || $r->product->priceCents('recurring')));

@@ -1,5 +1,5 @@
 # API (Laravel) e SPA (React) no mesmo dominio.
-#   /api/*, /up        -> Laravel (index.php)
+#   /api/*, /up, /apresentacao/* -> Laravel (index.php)
 #   arquivos reais     -> servidos como estao (assets/ do SPA)
 #   *.teatende.online  -> Laravel (sites de proposta, por Host); exceto o host do painel
 #   qualquer outro     -> index.html do SPA (rotas do navegador, ex.: /login, /meu-workspace/crm)
@@ -10,7 +10,7 @@ RewriteEngine On
 # Mantem o cabecalho Authorization (Bearer) chegando ao PHP.
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-RewriteRule ^(api|up)(/|$) index.php [L]
+RewriteRule ^(api|up|apresentacao)(/|$) index.php [L]
 
 # Sites de proposta: qualquer host que NAO seja o do painel e renderizado pelo Laravel (404 se nao existir).
 # Ajuste o host se o painel mudar de dominio.
