@@ -1,7 +1,8 @@
-import {Activity,Building2,Globe2,LayoutDashboard,Layers3,ListTodo,Repeat2,Search,ShieldCheck,Wallet,Workflow} from 'lucide-react'
+import {Activity,Building2,Eye,Globe2,LayoutDashboard,Layers3,ListTodo,Repeat2,Search,ShieldCheck,Wallet,Workflow} from 'lucide-react'
 export const modules=[
   {id:'dashboard',engine:'Visão geral',label:'Dashboard',permission:'dashboard.view',route:'dashboard',icon:LayoutDashboard},
   {id:'radar',engine:'Prospecção',label:'Radar de empresas',permission:'companies.view',route:'radar',icon:Building2},
+  {id:'engagement',engine:'Prospecção',label:'Quem abriu',permission:'companies.view',route:'engagement',icon:Eye},
   {id:'intelligence',engine:'Prospecção',label:'Inteligência comercial',permission:'companies.view',route:'intelligence',icon:Activity},
   {id:'crm',engine:'Prospecção',label:'CRM',permission:'crm.view',route:'crm',icon:Workflow},
   {id:'tasks',engine:'Prospecção',label:'Tarefas',permission:'crm.view',route:'tasks',icon:ListTodo},

@@ -12,7 +12,7 @@
 .dash-demo{margin-top:-6px}
 
 /* KPIs */
-.dash-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.dash-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .dash-kpi{display:flex;align-items:center;gap:16px;padding:18px 18px;min-height:112px;border-radius:16px;color:var(--text);transition:border-color .15s,transform .15s}
 a.dash-kpi:hover{border-color:rgba(75,141,255,.7);transform:translateY(-1px)}
 .dash-kpi-icon{flex:none;width:54px;height:54px;border-radius:15px;display:grid;place-items:center}
@@ -51,10 +51,11 @@ a.dash-kpi:hover{border-color:rgba(75,141,255,.7);transform:translateY(-1px)}
 
 /* Lead scoring */
 .dash-scores{display:grid;gap:4px}
-.dash-scores li{display:flex;align-items:center;gap:13px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.dash-scores{min-width:0}
+.dash-scores li{display:flex;align-items:center;gap:13px;padding:10px 4px;border-bottom:1px solid var(--line);min-width:0;max-width:100%;box-sizing:border-box}
 .dash-scores li:last-child{border-bottom:0}
 .dash-score-icon{flex:none;width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center;color:#c9d8ee}
-.dash-score-name{min-width:0;flex:1;display:block;font-size:15px;font-weight:700;line-height:1.35}.dash-score-name .badge{margin-left:6px;vertical-align:middle}
+.dash-score-name{min-width:0;flex:1;display:block;overflow:hidden;font-size:15px;font-weight:700;line-height:1.35}.dash-score-name .badge{margin-left:6px;vertical-align:middle}
 .dash-score-name a{color:var(--text)}
 .dash-score-name a:hover{color:#8dc0ff}
 .dash-score-name small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

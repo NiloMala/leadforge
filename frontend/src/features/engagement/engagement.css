@@ -1,0 +1,23 @@
+.engagement-table-wrap{overflow-x:auto;max-width:100%}
+.engagement-table{min-width:1020px}
+.engagement-table td{vertical-align:top}
+.engagement-city{display:block;margin-top:4px}
+.engagement-followup{display:grid;gap:7px;min-width:235px;max-width:310px;margin-bottom:8px}
+.engagement-followup label{font-size:12px;font-weight:700;color:var(--muted)}
+.engagement-followup small{line-height:1.45}
+@media(max-width:900px){
+  .engagement-table-wrap{overflow:visible}
+  .engagement-table,.engagement-table tbody,.engagement-table tr,.engagement-table td{display:block;width:100%;min-width:0}
+  .engagement-table thead{display:none}
+  .engagement-table tr{padding:16px;border-bottom:1px solid var(--line)}
+  .engagement-table tr:last-child{border-bottom:0}
+  .engagement-table td{padding:5px 0;border:0;overflow-wrap:anywhere}
+  .engagement-table td:nth-child(n+2):nth-child(-n+7)::before{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:3px}
+  .engagement-table td:nth-child(2)::before{content:'Produto'}
+  .engagement-table td:nth-child(3)::before{content:'Aberturas'}
+  .engagement-table td:nth-child(4)::before{content:'Tempo total'}
+  .engagement-table td:nth-child(5)::before{content:'Rolagem'}
+  .engagement-table td:nth-child(6)::before{content:'Cliques'}
+  .engagement-table td:nth-child(7)::before{content:'Última visita'}
+  .engagement-followup{max-width:none;min-width:0}
+}

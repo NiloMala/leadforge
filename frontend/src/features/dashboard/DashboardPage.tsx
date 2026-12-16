@@ -1,10 +1,10 @@
 import {useState} from 'react'
 import {Link} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
-import {Activity,ArrowRight,ArrowRightLeft,Building2,CalendarDays,CheckCircle2,Circle,Clock3,FileText,Filter,MapPin,Pencil,Search,Sparkles,Store,Target,Wallet,Workflow} from 'lucide-react'
+import {Activity,ArrowRight,ArrowRightLeft,Building2,CalendarDays,CheckCircle2,Circle,Clock3,Eye,FileText,Filter,MapPin,Pencil,Search,Sparkles,Store,Target,Wallet,Workflow} from 'lucide-react'
 import type {ComponentType} from 'react'
 import {api,json,getSession,money,number,params,ws} from '../../lib/api'
-import type {Dashboard,Task,Workspace} from '../../lib/types'
+import type {Dashboard,HotEngagement,Task,Workspace} from '../../lib/types'
 import {Badge,DemoBadge,EmptyState,ErrorState,Skeleton,useApiError,useToast} from '../../components/ui'
 import './dashboard.css'
 
@@ -56,6 +56,7 @@ function PanelHead({icon:Icon,title,hint,to,cta}:{icon:ComponentType<{size?:numb
 export function DashboardPage({slug,workspace}:{slug:string;workspace:Workspace}){
   const [period,setPeriod]=useState(initial)
   const query=useQuery({queryKey:['dashboard',slug,period],queryFn:()=>api<Dashboard>(ws(slug,`/dashboard?${params(period)}`))})
+  const hot=useQuery({queryKey:['engagement-hot',slug,true],queryFn:()=>api<{data:HotEngagement[]}>(ws(slug,'/engagement/hot?only_hot=1')),enabled:workspace.permissions.includes('companies.view'),refetchInterval:()=>document.visibilityState==='visible'?30000:false})
   const queryClient=useQueryClient(),toast=useToast(),onError=useApiError()
   const d=query.data,base=`/${slug}`,can=(p:string)=>workspace.permissions.includes(p)
   const firstName=(getSession()?.user.name||'').trim().split(/\s+/)[0]||'bem-vindo'
@@ -77,6 +78,7 @@ export function DashboardPage({slug,workspace}:{slug:string;workspace:Workspace}
         <Kpi icon={CheckCircle2} tone="green" label="Vendas ganhas" value={number(d.opportunities.won_count)} detail={money(d.opportunities.won_value_cents)} to={can('crm.view')?`${base}/crm?status=won`:undefined}/>
         <Kpi icon={Workflow} tone="purple" label="Taxa de ganho" value={d.opportunities.win_rate==null?'—':`${(d.opportunities.win_rate*100).toFixed(1).replace('.',',')}%`} detail={`${number(d.opportunities.lost_count)} perdidas`} to={can('crm.view')?`${base}/crm`:undefined}/>
         <Kpi icon={Wallet} tone="amber" label="Créditos disponíveis" value={number(d.credits.available)} detail={`${number(d.credits.consumed_in_period)} usados no período`} to={can('credits.view')?`${base}/credits`:undefined}/>
+        {can('companies.view')&&<Kpi icon={Eye} tone="blue" label="Quentes agora" value={hot.isLoading?'…':hot.isError?'—':number(hot.data?.data.length||0)} detail={hot.isError?'Erro ao carregar':hot.data?.data.length?'Acompanhar quem abriu':'Nenhuma apresentação quente'} to={`${base}/engagement?only_hot=1`}/>}
       </div>
 
       <div className="dash-row dash-row-top">
