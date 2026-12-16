@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Opportunity;
+use App\Models\PartnerProduct;
+use Database\Seeders\HubPartnerSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesTenants;
+use Tests\TestCase;
+
+class ProspectingIntakeTest extends TestCase
+{
+    use CreatesTenants, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedAccess();
+    }
+
+    /** @return array{0:\App\Models\Workspace,1:\App\Models\User,2:string} workspace, dono e token do Muse */
+    private function withMuseToken(): array
+    {
+        [$ws, $owner] = $this->makeWorkspace();
+        PartnerProduct::create(['name' => 'OdontoGest', 'slug' => 'odontogest', 'segments' => ['odontologia'], 'landing_url' => 'https://odontogest.teatende.online/', 'price_cents' => 6990, 'commission_percent' => 30, 'active' => true]);
+        $this->seed(HubPartnerSeeder::class);
+        Sanctum::actingAs($owner);
+        $this->postJson($this->url($ws, 'catalog/partner-products/sync'))->assertOk();
+        $token = $this->postJson($this->url($ws, 'integrations'), ['name' => 'Muse'])->assertCreated()->json('token');
+        $this->app['auth']->forgetGuards(); // proximas chamadas usam o token, nao o dono
+
+        return [$ws, $owner, $token];
+    }
+
+    private function lote(): array
+    {
+        return [
+            'origem' => 'muse',
+            'campanha' => 'Clinicas odontologicas - Caraguatatuba - 2026-12-16',
+            'empresas' => [
+                ['nome' => 'Art Dent Clínica Odontológica', 'segmento' => 'Clínica odontológica', 'cidade' => 'Caraguatatuba', 'uf' => 'SP', 'endereco' => 'Rua Benedito Zacarias Arouca, 66', 'telefone' => '+5512981839812', 'whatsapp' => '+5512981839812', 'site' => '', 'instagram' => '', 'avaliacao' => null, 'qtd_avaliacoes' => null, 'diagnostico' => 'Sem site próprio localizado', 'oportunidade' => 'Site + Hub TeAtende', 'mensagem_sugerida' => 'Olá, equipe da Art Dent!', 'score' => 80],
+                ['nome' => 'Sorriso Praia Odontologia', 'segmento' => 'Dentista', 'cidade' => 'Caraguatatuba', 'uf' => 'SP', 'telefone' => '(12) 3882-1000', 'whatsapp' => '12 99777-1001', 'score' => 70],
+                ['nome' => 'Dental Center Litoral', 'segmento' => 'Clínica odontológica', 'cidade' => 'Caraguatatuba', 'uf' => 'SP', 'telefone' => '12997772002'],
+                ['nome' => 'Odonto Vida', 'cidade' => 'Caraguatatuba', 'telefone' => '12997773003', 'avaliacao' => 4.8, 'qtd_avaliacoes' => 120],
+                ['nome' => 'Clínica Sem Telefone', 'segmento' => 'Clínica odontológica', 'cidade' => 'Caraguatatuba'],
+            ],
+        ];
+    }
+
+    private function asMuse(string $token): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$token);
+    }
+
+    public function test_batch_creates_companies_in_the_funnel_and_resending_creates_no_duplicates(): void
+    {
+        [$ws, $owner, $token] = $this->withMuseToken();
+        $this->asMuse($token);
+
+        $r = $this->postJson($this->url($ws, 'prospeccao/lote'), $this->lote())->assertOk()->json();
+        $this->assertSame(['criadas' => 5, 'duplicadas' => 0, 'erros' => 0], $r['resumo']);
+        $this->assertSame(['criada'], array_unique(array_column($r['resultados'], 'resultado')));
+
+        $first = Company::withoutGlobalScopes()->where('name', 'like', 'Art Dent%')->first();
+        $this->assertSame('12981839812', $first->phone, 'telefone normalizado (sem DDI)');
+        $this->assertSame('odontologia', $first->segment);
+        $this->assertTrue((bool) $first->segment_inferred);
+        $this->assertSame('muse', $first->source);
+
+        $opp = Opportunity::withoutGlobalScopes()->where('company_id', $first->id)->first();
+        $this->assertSame('Novo', \Illuminate\Support\Facades\DB::table('pipeline_stages')->where('id', $opp->stage_id)->value('name'));
+        $this->assertSame('muse', $opp->source);
+        $this->assertNotNull($opp->product_id, 'ja entra com o produto recomendado (OdontoGest)');
+
+        // O prospector nao le detalhes de empresas (so cadastra e consulta pelo endpoint de prospeccao).
+        $this->getJson($this->url($ws, "companies/{$first->id}"))->assertForbidden();
+
+        // Reenviar o mesmo lote: tudo duplicado, nada novo (criterio de aceite).
+        $again = $this->postJson($this->url($ws, 'prospeccao/lote'), $this->lote())->assertOk()->json();
+        $this->assertSame(['criadas' => 0, 'duplicadas' => 5, 'erros' => 0], $again['resumo']);
+        $this->assertSame(5, Company::withoutGlobalScopes()->count());
+        $this->assertSame(5, Opportunity::withoutGlobalScopes()->count());
+
+        // O dono ve o que o agente informou, separado do que o sistema observa.
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => '']);
+        Sanctum::actingAs($owner);
+        $intake = $this->getJson($this->url($ws, "companies/{$first->id}"))->assertOk()->json('intakes.0');
+        $this->assertSame('Sem site próprio localizado', $intake['diagnosis']);
+        $this->assertSame('Olá, equipe da Art Dent!', $intake['suggested_message']);
+        $this->assertSame(80, $intake['external_score']);
+        $this->assertSame('muse', $intake['origin']);
+    }
+
+    public function test_dedup_by_phone_or_name_and_city_and_per_item_errors_never_break_the_batch(): void
+    {
+        [$ws, , $token] = $this->withMuseToken();
+        $this->asMuse($token);
+        $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'C1', 'empresas' => [['nome' => 'Odonto Vida', 'cidade' => 'Caraguatatuba', 'telefone' => '12997773003']]])->assertOk();
+
+        $r = $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'C2', 'empresas' => [
+            ['nome' => 'Outro Nome', 'telefone' => '+55 (12) 99777-3003'],                 // mesmo telefone, outro formato
+            ['nome' => 'ODONTO  vida', 'cidade' => 'Caraguatatuba'],                         // mesmo nome + cidade
+            ['nome' => '', 'cidade' => 'X'],                                                 // erro: sem nome
+            ['nome' => 'Nova Clinica', 'uf' => 'SPP'],                                       // erro: UF invalida
+            ['nome' => 'Clinica Realmente Nova', 'cidade' => 'Ubatuba', 'telefone' => '12991110000'],
+        ]])->assertOk()->json();
+
+        $this->assertSame(['criadas' => 1, 'duplicadas' => 2, 'erros' => 2], $r['resumo']);
+        $this->assertSame('telefone', $r['resultados'][0]['motivo']);
+        $this->assertSame('nome_cidade', $r['resultados'][1]['motivo']);
+        $this->assertNotNull($r['resultados'][0]['id']);
+        $this->assertSame('erro', $r['resultados'][2]['resultado']);
+        $this->assertSame(1, Company::withoutGlobalScopes()->where('name', 'Odonto Vida')->count());
+    }
+
+    public function test_lookup_by_phone_and_by_campaign(): void
+    {
+        [$ws, , $token] = $this->withMuseToken();
+        $this->asMuse($token);
+        $this->postJson($this->url($ws, 'prospeccao/lote'), $this->lote())->assertOk();
+
+        $byPhone = $this->getJson($this->url($ws, 'prospeccao?telefone=%2B5512981839812'))->assertOk()->json();
+        $this->assertTrue($byPhone['existe']);
+        $this->assertSame('Novo', $byPhone['empresas'][0]['etapa_funil']);
+        $this->assertFalse($this->getJson($this->url($ws, 'prospeccao?telefone=12900000000'))->json('existe'));
+
+        $byCampaign = $this->getJson($this->url($ws, 'prospeccao?campanha='.urlencode('Clinicas odontologicas - Caraguatatuba - 2026-12-16')))->assertOk()->json();
+        $this->assertCount(5, $byCampaign['empresas']);
+        $this->getJson($this->url($ws, 'prospeccao'))->assertStatus(422);
+    }
+
+    public function test_token_is_scoped_revocable_and_limited_to_prospecting(): void
+    {
+        [$ws, $owner, $token] = $this->withMuseToken();
+        $this->asMuse($token);
+
+        // So alcanca prospeccao: nada de financeiro, usuarios, configuracoes ou dados de outras areas.
+        foreach (['dashboard', 'credits', 'companies', 'catalog/products', 'integrations', 'proposals'] as $path) {
+            $this->getJson($this->url($ws, $path))->assertForbidden();
+        }
+        $this->getJson('/api/v1/me')->assertForbidden();
+        $this->postJson($this->url($ws, 'integrations'), ['name' => 'x'])->assertForbidden();
+
+        // Rate limit: 60/min por token.
+        $this->getJson($this->url($ws, 'prospeccao?telefone=1'))->assertOk();
+
+        // Dono lista (sem o segredo) e revoga.
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => '']);
+        Sanctum::actingAs($owner);
+        $list = $this->getJson($this->url($ws, 'integrations'))->assertOk()->json('data');
+        $this->assertSame('Muse', $list[0]['name']);
+        $this->assertArrayNotHasKey('token', $list[0]);
+        $this->deleteJson($this->url($ws, 'integrations/'.$list[0]['id']))->assertOk()->assertJsonPath('status', 'revoked');
+
+        // Token revogado deixa de funcionar.
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$token);
+        $this->getJson($this->url($ws, 'prospeccao?telefone=1'))->assertUnauthorized();
+    }
+
+    public function test_batch_size_is_capped_and_other_roles_cannot_use_the_intake_api(): void
+    {
+        [$ws, , $token] = $this->withMuseToken();
+        $this->asMuse($token);
+        $many = array_fill(0, 51, ['nome' => 'X']);
+        $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'C', 'empresas' => $many])->assertStatus(422);
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => '']);
+        Sanctum::actingAs($this->makeMember($ws, 'salesperson'));
+        $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'C', 'empresas' => [['nome' => 'Y']]])->assertForbidden();
+    }
+}

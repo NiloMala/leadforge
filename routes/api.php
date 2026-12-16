@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CreditController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\IntegrationController;
 use App\Http\Controllers\Api\V1\IntelligenceController;
+use App\Http\Controllers\Api\V1\ProspectingIntakeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OpportunityController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -27,7 +29,7 @@ use App\Http\Controllers\PublicShowcaseController;
 use App\Http\Controllers\Api\V1\TaskController;
 use Illuminate\Support\Facades\Route;
 
-foreach (['product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest', 'site', 'message', 'conversion', 'proposal', 'order'] as $param) {
+foreach (['integration', 'product', 'company', 'search', 'result', 'opportunity', 'task', 'managedWorkspace', 'accessRequest', 'site', 'message', 'conversion', 'proposal', 'order'] as $param) {
     Route::pattern($param, '[0-9]+');
 }
 
@@ -44,7 +46,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     });
     Route::post('public/access-requests', [PublicAccessRequestController::class, 'store'])->middleware('throttle:access-request');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'token.scope'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
         Route::post('auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:password');
@@ -137,6 +139,12 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::post('companies/{company}/quick-proposal', [ProposalController::class, 'quick']);
             Route::post('companies/{company}/showcases', [ShowcaseController::class, 'store']);
             Route::post('companies/{company}/ai-message', [ShowcaseController::class, 'aiMessage'])->middleware('throttle:30,1');
+            // Agentes externos (Muse): token de API com escopo "prospecting"
+            Route::post('prospeccao/lote', [ProspectingIntakeController::class, 'batch'])->middleware('throttle:60,1');
+            Route::get('prospeccao', [ProspectingIntakeController::class, 'lookup'])->middleware('throttle:60,1');
+            Route::get('integrations', [IntegrationController::class, 'index']);
+            Route::post('integrations', [IntegrationController::class, 'store']);
+            Route::delete('integrations/{integration}', [IntegrationController::class, 'destroy']);
             Route::get('companies/{company}/engagement', [ShowcaseController::class, 'engagement']);
             Route::get('engagement/hot', [ShowcaseController::class, 'hot']);
             Route::get('proposals/{proposal}', [ProposalController::class, 'show']);

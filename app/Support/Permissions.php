@@ -27,6 +27,8 @@ final class Permissions
     public const ORDERS_VIEW = 'orders.view';
     public const ORDERS_MANAGE = 'orders.manage';
     public const REPORTS_VIEW = 'reports.view';
+    public const PROSPECTING_INTAKE = 'prospecting.intake';
+    public const INTEGRATIONS_MANAGE = 'integrations.manage';
 
     /** @return array<string,string> chave => descricao */
     public static function labels(): array
@@ -51,6 +53,8 @@ final class Permissions
             self::ORDERS_VIEW => 'Ver pedidos e onboarding',
             self::ORDERS_MANAGE => 'Confirmar pagamento, atualizar checklist e cancelar pedidos',
             self::REPORTS_VIEW => 'Ver relatorios de receita e propostas',
+            self::PROSPECTING_INTAKE => 'Cadastrar e consultar prospeccoes por API (agentes externos)',
+            self::INTEGRATIONS_MANAGE => 'Criar e revogar tokens de API de integracoes',
         ];
     }
 
@@ -84,6 +88,10 @@ final class Permissions
                     self::CRM_VIEW, self::CRM_MANAGE, self::SITES_VIEW, self::SITES_MANAGE,
                     self::PROPOSALS_VIEW, self::PROPOSALS_MANAGE, self::ORDERS_VIEW,
                 ],
+            ],
+            'prospector' => [
+                'name' => 'Prospector (integracao por API)',
+                'permissions' => [self::PROSPECTING_INTAKE, self::COMPANIES_VIEW],
             ],
             'designer' => [
                 'name' => 'Designer/operador',

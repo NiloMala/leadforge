@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'workspace' => ResolveWorkspace::class,
             'superadmin' => EnsureSuperadmin::class,
+            'token.scope' => \App\Http\Middleware\EnsureTokenScope::class,
         ]);
         $middleware->api(prepend: [AssignRequestId::class]);
     })

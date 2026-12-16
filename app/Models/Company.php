@@ -57,6 +57,11 @@ class Company extends TenantModel
         return $this->hasMany(Recommendation::class);
     }
 
+    public function intakes(): HasMany
+    {
+        return $this->hasMany(ProspectIntake::class)->latest('id');
+    }
+
     public function opportunities(): HasMany
     {
         return $this->hasMany(Opportunity::class);

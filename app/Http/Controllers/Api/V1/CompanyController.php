@@ -56,7 +56,7 @@ class CompanyController extends ApiController
     {
         $this->authorizeAbility(Permissions::COMPANIES_VIEW);
 
-        return response()->json(Company::query()->with(['sources', 'latestScore'])->findOrFail($company));
+        return response()->json(Company::query()->with(['sources', 'latestScore', 'intakes'])->findOrFail($company));
     }
 
     public function store(Request $request, CompanyIngestor $ingestor, AuditLogger $audit): JsonResponse
