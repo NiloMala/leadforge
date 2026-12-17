@@ -216,6 +216,16 @@ class ProspectingIntakeTest extends TestCase
         $this->assertSame(['Clinica B'], $names('has_website=1&site_quality=defasado'));
         $this->assertSame(['Clinica A'], $names('online_booking=0'));
         $this->assertSame(['Clinica A'], $names('min_followers=1000'));
+        $this->assertSame(['Clinica B'], $names('online_booking=1'));
+        $this->assertSame([], $names('online_booking=unknown'));
+        $this->assertSame(['Clinica A', 'Clinica B'], collect($names('has_instagram=1'))->sort()->values()->all());
+        $this->assertSame([], $names('has_instagram=0'));
+
+        // Empresa antiga (so com o campo phone, fixo): o fixo e derivado e o agendamento fica "nao verificado".
+        $old = $this->makeCompany($ws, ['name' => 'Clinica Antiga', 'city' => 'Ubatuba', 'phone' => '1238331737', 'source' => 'muse']);
+        $this->assertSame('1238331737', $old->fresh()->landline);
+        $this->assertSame(['Clinica Antiga'], $names('online_booking=unknown'));
+        $this->assertSame(['Clinica Antiga'], $names('has_instagram=0'));
         $this->assertSame(['Clinica A', 'Clinica B'], collect($names('campaign=Identidade'))->sort()->values()->all());
         $this->assertSame([], $names('campaign=Outra'));
     }

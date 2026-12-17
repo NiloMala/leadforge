@@ -44,7 +44,7 @@ Em vez de texto livre no `diagnostico`, envie estes campos. Eles viram dado filt
 **Não invente dado**: campo sem evidência fica vazio/`null`. Tudo isto é **informado pelo agente** e não verificado pelo LeadForge.
 
 ### Filtros no Radar (`GET /companies`)
-`has_website=0|1`, `site_type=rede_social|proprio`, `site_quality=...`, `min_rating=4.5`, `min_reviews=50`, `min_followers=1000`, `instagram_active=1`, `online_booking=0|1`, `campaign=<nome da campanha>`, além dos filtros que já existiam (`segment`, `city`, `min_score`...).
+`has_website=0|1`, `site_type=rede_social|proprio`, `site_quality=...`, `min_rating=4.5`, `min_reviews=50`, `min_followers=1000`, `instagram_active=1`, `has_instagram=0|1`, `online_booking=0|1|unknown` (`0` = confirmado que não tem; `unknown` = ainda não verificado), `campaign=<nome da campanha>`, além dos filtros que já existiam (`segment`, `city`, `min_score`...).
 
 Resposta (HTTP 200; um erro em uma empresa não derruba as outras):
 ```json

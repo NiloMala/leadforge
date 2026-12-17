@@ -19,6 +19,12 @@ class Company extends TenantModel
         return $this->phone_kind === 'mobile';
     }
 
+    /** Fixo: o campo estruturado ou, para empresas antigas, o telefone principal quando ele e fixo. */
+    public function getLandlineAttribute(?string $value): ?string
+    {
+        return $value ?: ($this->phone_kind === 'landline' ? $this->phone : null);
+    }
+
     protected function casts(): array
     {
         return [

@@ -38,7 +38,11 @@ class CompanyController extends ApiController
             ->when($request->query('min_reviews'), fn ($q, $v) => $q->where('review_count', '>=', (int) $v))
             ->when($request->query('min_followers'), fn ($q, $v) => $q->where('instagram_followers', '>=', (int) $v))
             ->when($request->has('instagram_active') && $request->boolean('instagram_active'), fn ($q) => $q->where('instagram_last_post_on', '>=', now()->subDays(30)->toDateString()))
-            ->when($request->has('online_booking'), fn ($q) => $request->boolean('online_booking') ? $q->where('online_booking', true) : $q->where('online_booking', false))
+            // online_booking: 1 = tem, 0 = confirmado que nao tem, unknown = ainda nao verificado.
+            ->when($request->query('online_booking') === 'unknown', fn ($q) => $q->whereNull('online_booking'))
+            ->when($request->has('online_booking') && $request->query('online_booking') !== 'unknown', fn ($q) => $request->boolean('online_booking') ? $q->where('online_booking', true) : $q->where('online_booking', false))
+            // has_instagram: 1 = tem perfil informado, 0 = sem perfil.
+            ->when($request->has('has_instagram'), fn ($q) => $request->boolean('has_instagram') ? $q->whereNotNull('instagram')->where('instagram', '!=', '') : $q->where(fn ($w) => $w->whereNull('instagram')->orWhere('instagram', '')))
             ->when($request->query('site_type'), fn ($q, $v) => $q->where('site_type', $v))
             ->when($request->query('site_quality'), fn ($q, $v) => $q->where('site_quality', $v))
             ->when($request->query('campaign'), fn ($q, $v) => $q->whereIn('id', \App\Models\ProspectIntake::query()->select('company_id')->where('campaign', $v)))
