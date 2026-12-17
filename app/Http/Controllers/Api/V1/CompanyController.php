@@ -103,6 +103,31 @@ class CompanyController extends ApiController
         return response()->json($result['company'], 201);
     }
 
+    /**
+     * Exclui um lead (ex.: nao qualificou). Apaga junto o que depende dele (oportunidades, propostas, diagnosticos,
+     * recomendacoes, apresentacoes e o que o agente informou). Bloqueia quando ha historico que nao pode sumir.
+     */
+    public function destroy(int $company, AuditLogger $audit): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $model = Company::query()->findOrFail($company);
+
+        $blocker = match (true) {
+            (bool) $model->do_not_contact => 'Este lead pediu para não ser contatado. Mantenha o cadastro para que ele não seja abordado de novo.',
+            \App\Models\Order::query()->where('company_id', $model->id)->exists() => 'Este lead já tem pedido. Pedidos e pagamentos não podem ser apagados; marque o lead como desqualificado.',
+            \App\Models\Proposal::query()->where('company_id', $model->id)->where('status', 'accepted')->exists() => 'Este lead tem proposta aceita. Marque o lead como desqualificado em vez de excluir.',
+            \App\Models\Site::query()->where('company_id', $model->id)->where('status', 'published')->exists() => 'Este lead tem um site publicado. Despublique ou remova o site antes de excluir.',
+            default => null,
+        };
+        abort_if($blocker !== null, 409, $blocker);
+
+        $summary = ['name' => $model->name, 'city' => $model->city, 'phone' => $model->phone, 'source' => $model->source];
+        $audit->record('company.deleted', $model, $summary);
+        $model->delete();
+
+        return response()->json(null, 204);
+    }
+
     public function update(Request $request, int $company, AuditLogger $audit): JsonResponse
     {
         $this->authorizeAbility(Permissions::COMPANIES_MANAGE);

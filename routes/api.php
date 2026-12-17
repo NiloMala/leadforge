@@ -91,6 +91,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::post('companies/import', [CompanyController::class, 'import']);
             Route::get('companies/{company}', [CompanyController::class, 'show']);
             Route::patch('companies/{company}', [CompanyController::class, 'update']);
+            Route::delete('companies/{company}', [CompanyController::class, 'destroy']);
 
             Route::post('searches/estimate', [SearchController::class, 'estimate']);
             Route::get('searches', [SearchController::class, 'index']);
