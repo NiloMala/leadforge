@@ -1,15 +1,12 @@
 import {useEffect,useState} from 'react'
-import {Link,useSearchParams} from 'react-router-dom'
+import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {api,ApiError,json,params,ws} from '../../lib/api'
 import {labelize,segments} from '../../lib/modules'
-import type {Company,Intelligence,Page,Search,Workspace} from '../../lib/types'
+import type {Company,Page,Search,Workspace} from '../../lib/types'
 import {Badge,DataTable,DemoBadge,ErrorState,Modal,Skeleton,useApiError,useToast} from '../../components/ui'
-import {CompanySiteActions} from '../sites/CompanySiteActions'
-import {RecommendationCard} from '../intelligence/RecommendationCard'
-import {CompanyEngagement} from '../engagement/CompanyEngagement'
-import {CompanyAgentIntake} from './CompanyAgentIntake'
-import {CompanyDigitalPresence,DigitalSignals} from './CompanyDigitalPresence'
+import {DigitalSignals} from './CompanyDigitalPresence'
+import {CompanyPage} from './CompanyPage'
 import './radar.css'
 
 const statusTone=(s:string)=>s==='succeeded'||s==='qualified'||s==='created'?'success':s==='failed'||s==='disqualified'?'danger':s==='running'||s==='review'?'warning':'neutral'
@@ -20,8 +17,13 @@ const filterNames:Record<string,string>={q:'Nome',city:'Cidade',state:'UF',sourc
 function filterValue(key:string,value:string){if(key==='has_website')return value==='0'?'Sem site próprio':'Com site próprio';if(key==='instagram_active')return 'Ativo';if(key==='online_booking')return value==='0'?'Sem agendamento':'Com agendamento';if(key==='min_rating')return value.replace('.',',');if(key==='site_quality')return ({atualizado:'Atualizado',defasado:'Defasado',nao_avaliado:'Não avaliado'} as Record<string,string>)[value]||value;if(key==='segment'||key==='status')return labelize(value);if(key==='complete')return 'Sim';if(key==='whatsapp')return 'Só celulares';if(key==='is_demo')return value==='1'?'Sim':'Não';return value}
 
 export function RadarPage({slug,workspace}:{slug:string;workspace:Workspace}){
+  const location=useLocation(),companyId=location.pathname.split('/').filter(Boolean)[2]
+  return companyId?<CompanyPage slug={slug} workspace={workspace} companyId={companyId}/>:<RadarListPage slug={slug} workspace={workspace}/>
+}
+
+function RadarListPage({slug,workspace}:{slug:string;workspace:Workspace}){
   const [sp,setSp]=useSearchParams()
-  const [selected,setSelected]=useState<number|null>(null)
+  const navigate=useNavigate()
   const [newCompany,setNewCompany]=useState(false)
   const [importOpen,setImportOpen]=useState(false)
   const [searchOpen,setSearchOpen]=useState(false)
@@ -31,8 +33,6 @@ export function RadarPage({slug,workspace}:{slug:string;workspace:Workspace}){
   const toast=useToast(),onError=useApiError(),qc=useQueryClient()
   const can=workspace.permissions.includes('companies.manage')
   const q=useQuery({queryKey:['companies',slug,sp.toString()],queryFn:()=>api<Page<Company>>(ws(slug,`/companies?${params({...Object.fromEntries(sp),per_page:25})}`))})
-  const detail=useQuery({queryKey:['company',slug,selected],queryFn:()=>api<Company>(ws(slug,`/companies/${selected}`)),enabled:selected!==null})
-  const intelligence=useQuery({queryKey:['intelligence',slug,selected],queryFn:()=>api<Intelligence>(ws(slug,`/companies/${selected}/intelligence`)),enabled:selected!==null})
   const update=(key:string,value:string)=>{const p=new URLSearchParams(sp);if(value)p.set(key,value);else p.delete(key);p.delete('page');setSp(p)}
   useEffect(()=>{
     if(!activeSearch)return
@@ -46,9 +46,8 @@ export function RadarPage({slug,workspace}:{slug:string;workspace:Workspace}){
     },5000)
     return()=>window.clearInterval(timer)
   },[activeSearch,slug,qc])
-  const saveCompany=async(form:FormData)=>{setBusy(true);try{const body=Object.fromEntries(form.entries());const c=await api<Company>(ws(slug,'/companies'),json('POST',body));toast('Empresa cadastrada.');setNewCompany(false);setSelected(c.id);qc.invalidateQueries({queryKey:['companies',slug]})}catch(e){if(e instanceof ApiError&&e.status===409&&e.payload.company_id){setNewCompany(false);setSelected(Number(e.payload.company_id));toast('Empresa já cadastrada. Exibindo registro existente.',true)}else onError(e)}finally{setBusy(false)}}
+  const saveCompany=async(form:FormData)=>{setBusy(true);try{const body=Object.fromEntries(form.entries());const c=await api<Company>(ws(slug,'/companies'),json('POST',body));toast('Empresa cadastrada.');setNewCompany(false);qc.invalidateQueries({queryKey:['companies',slug]});navigate(`/${slug}/radar/${c.id}`,{state:{radarSearch:sp.toString()}})}catch(e){if(e instanceof ApiError&&e.status===409&&e.payload.company_id){setNewCompany(false);toast('Empresa já cadastrada. Exibindo registro existente.',true);navigate(`/${slug}/radar/${Number(e.payload.company_id)}`,{state:{radarSearch:sp.toString()}})}else onError(e)}finally{setBusy(false)}}
   const importCsv=async(file:File)=>{setBusy(true);try{const body=new FormData();body.set('file',file);const r=await api<typeof importResult>(ws(slug,'/companies/import'),{method:'POST',body});setImportResult(r);toast('Importação processada.');qc.invalidateQueries({queryKey:['companies',slug]})}catch(e){onError(e)}finally{setBusy(false)}}
-  const patchCompany=async(body:Record<string,unknown>)=>{if(!selected)return;setBusy(true);try{await api(ws(slug,`/companies/${selected}`),json('PATCH',body));toast('Empresa atualizada.');await Promise.all([qc.invalidateQueries({queryKey:['company',slug,selected]}),qc.invalidateQueries({queryKey:['companies',slug]}),qc.invalidateQueries({queryKey:['intelligence',slug,selected]})])}catch(e){onError(e)}finally{setBusy(false)}}
   const ready=sp.get('min_score')==='60'&&sp.get('complete')==='1'
   const toggleReady=()=>{const p=new URLSearchParams(sp);if(ready){p.delete('min_score');p.delete('complete');p.delete('sort')}else{p.set('min_score','60');p.set('complete','1');p.set('sort','score')}p.delete('page');setSp(p)}
   const presenceReady=sp.get('has_website')==='0'&&sp.get('instagram_active')==='1'&&sp.get('min_rating')==='4'
@@ -76,35 +75,19 @@ export function RadarPage({slug,workspace}:{slug:string;workspace:Workspace}){
     <div className="radar-toolbar"><div className="row" style={{flexWrap:'wrap'}}><button className={`btn btn-sm ${ready?'btn-primary':''}`} aria-pressed={ready} onClick={toggleReady} title="Score 60 ou mais, só com cobertura completa, maiores notas primeiro">Prontas para abordar · 60+</button><button className={`btn btn-sm ${presenceReady?'btn-primary':''}`} aria-pressed={presenceReady} onClick={togglePresence}>Oportunidade de presença digital</button></div><strong>{q.isLoading?'Carregando resultados…':q.isError?'Resultados indisponíveis':`${q.data?.meta.total??0} resultados`}</strong></div>
     {activeFilters.length>0&&<div className="radar-active-filters" aria-label="Filtros ativos">{activeFilters.map(([key,value])=><button key={key} className="radar-filter-chip" onClick={()=>update(key,'')} aria-label={`Remover filtro ${filterNames[key]}: ${filterValue(key,value)}`}>{filterNames[key]}: {filterValue(key,value)} <span aria-hidden="true">×</span></button>)}</div>}
     {ready&&q.data&&q.data.data.length===0&&<p className="subtle">Nenhuma empresa com score completo ainda. Rode o diagnóstico (ou ative o diagnóstico automático na pesquisa) para completar a análise.</p>}{activeSearch&&<p className="subtle">Atualizando scores da pesquisa #{activeSearch.id} a cada 5 segundos…</p>}
-    <div className="radar-results">{q.isLoading?<Skeleton/>:q.isError?<ErrorState error={q.error} retry={()=>q.refetch()}/>:<DataTable page={q.data} headers={['Empresa','Local','Segmento','Digital','Fonte','Status','Score','']} onPage={p=>{const v=new URLSearchParams(sp);v.set('page',String(p));setSp(v)}} render={c=><tr key={c.id}>
-      <td><b>{c.name}</b> <DemoBadge demo={c.is_demo}/> {c.do_not_contact&&<Badge tone="danger">Não contatar</Badge>} {c.whatsapp_likely&&<Badge tone="success">WhatsApp</Badge>}<br/><small className="subtle">{c.category||'—'}</small></td>
+    <div className="radar-results">{q.isLoading?<Skeleton/>:q.isError?<ErrorState error={q.error} retry={()=>q.refetch()}/>:<DataTable page={q.data} headers={['Empresa','Local','Segmento','Digital','Fonte','Status','Score']} onPage={p=>{const v=new URLSearchParams(sp);v.set('page',String(p));setSp(v)}} render={c=><tr key={c.id} className="radar-company-row" onClick={e=>{if((e.target as HTMLElement).closest('a,button,input,select,textarea'))return;navigate(`/${slug}/radar/${c.id}`,{state:{radarSearch:sp.toString()}})}}>
+      <td><Link className="radar-company-name" to={`/${slug}/radar/${c.id}`} state={{radarSearch:sp.toString()}}>{c.name}</Link> <DemoBadge demo={c.is_demo}/> {c.do_not_contact&&<Badge tone="danger">Não contatar</Badge>} {c.whatsapp_likely&&<Badge tone="success">WhatsApp</Badge>}<br/><small className="subtle">{c.category||'—'}</small></td>
       <td>{c.city||'—'}{c.state?` · ${c.state}`:''}</td>
       <td>{c.segment?labelize(c.segment):'Sem segmento'} {c.segment_inferred&&<span title={inferredHint}><Badge>inferido</Badge></span>}</td>
       <td><DigitalSignals company={c}/></td>
       <td>{c.source||'Não informada'}</td>
       <td><Badge tone={statusTone(c.status)}>{labelize(c.status)}</Badge></td>
       <td>{c.latest_score?<div title="Score não é probabilidade de venda"><b>{c.latest_score.score}/100</b> <Badge tone={scoreTone(c.latest_score.band)}>{labelize(c.latest_score.band)}</Badge><br/><small className="subtle">cobertura {c.latest_score.coverage}%</small> {c.latest_score.incomplete&&<span title={partialHint}><Badge tone="warning">parcial</Badge></span>}</div>:<span className="subtle">Sem score</span>}</td>
-      <td><button className="btn btn-sm" onClick={()=>setSelected(c.id)}>Detalhes</button></td>
     </tr>}/>}</div>
-    {selected!==null&&<aside className="drawer" role="dialog" aria-modal="true" aria-label="Detalhes da empresa"><div className="row between"><h2>Empresa</h2><button className="btn btn-sm" onClick={()=>setSelected(null)}>Fechar</button></div>{detail.isLoading?<Skeleton/>:detail.isError?<ErrorState error={detail.error} retry={()=>detail.refetch()}/>:detail.data&&<div className="stack">
-      <div><h1>{detail.data.name} <DemoBadge demo={detail.data.is_demo}/></h1><p className="subtle">{detail.data.category||'Categoria não informada'} · {detail.data.city||'Cidade não informada'} {detail.data.state||''}</p><p>Segmento: {detail.data.segment?labelize(detail.data.segment):'Sem segmento'} {detail.data.segment_inferred&&<span title={inferredHint}><Badge>inferido</Badge></span>}</p></div>
-      <div className="panel panel-pad stack"><div className="row between"><span>Status</span><Badge tone={statusTone(detail.data.status)}>{labelize(detail.data.status)}</Badge></div>{can&&<select className="select" value={detail.data.status} disabled={busy} onChange={e=>patchCompany({status:e.target.value})}>{['new','qualified','disqualified'].map(s=><option key={s} value={s}>{labelize(s)}</option>)}</select>}<div>Site: {detail.data.website||'Não informado'}</div><div>Telefone: {detail.data.phone||'Não informado'} {detail.data.phone&&(detail.data.whatsapp_likely?<Badge tone="success">Celular · provável WhatsApp</Badge>:<Badge tone="warning">Fixo · sem WhatsApp provável</Badge>)}</div><div>E-mail: {detail.data.email||'Não informado'}</div><div>Endereço: {detail.data.address||'Não informado'}</div></div>
-      <CompanyDigitalPresence company={detail.data}/>
-      <CompanySiteActions slug={slug} workspace={workspace} company={detail.data}/>{can&&<CompanyEdit key={`${detail.data.id}-${detail.data.segment}`} company={detail.data} save={patchCompany} busy={busy}/>}
-      <div className="panel panel-pad"><h3>Score</h3>{detail.data.latest_score?<p>{detail.data.latest_score.score}/100 · {labelize(detail.data.latest_score.band)} · cobertura {detail.data.latest_score.coverage}% {detail.data.latest_score.incomplete&&<span title={partialHint}><Badge tone="warning">parcial</Badge></span>}</p>:<p className="subtle">Ainda não analisada.</p>}<Link className="btn btn-primary" to={`/${slug}/intelligence?company_id=${selected}`}>Ver inteligência comercial</Link></div>
-      <CompanyAgentIntake company={detail.data}/>
-      <div className="panel panel-pad"><h3>Recomendações</h3>{intelligence.isLoading?<Skeleton/>:intelligence.isError?<ErrorState error={intelligence.error} retry={()=>intelligence.refetch()}/>:intelligence.data?.recommendations.length?intelligence.data.recommendations.map(r=><RecommendationCard key={r.id} recommendation={r} slug={slug} companyId={detail.data!.id} companyName={detail.data!.name} canCreate={workspace.permissions.includes('crm.manage')} doNotContact={detail.data!.do_not_contact}/>):<p className="subtle">Nenhuma recomendação disponível.</p>}</div>
-      <CompanyEngagement slug={slug} companyId={detail.data.id} canView={workspace.permissions.includes('companies.view')}/>
-      <div className="panel panel-pad"><h3>Fontes</h3>{detail.data.sources?.length?detail.data.sources.map((s,i)=><p key={i}>{s.provider==='serpapi_maps'?'Google Maps (SerpApi)':s.provider==='demo'?'Demonstração':(s.provider||'Fonte')}{(s.license as {name?:string}|null|undefined)?.name?` · ${(s.license as {name?:string}).name}`:''}</p>):<p className="subtle">Sem informações de origem.</p>}</div>
-    </div>}</aside>}
     {newCompany&&<Modal title="Nova empresa" onClose={()=>setNewCompany(false)}><form className="stack" onSubmit={e=>{e.preventDefault();saveCompany(new FormData(e.currentTarget))}}><div className="grid-2">{['name','category','website','phone','email','address','neighborhood','city','state','cnpj'].map(k=><div className="field" key={k}><label>{({name:'Nome *',category:'Categoria',website:'Site',phone:'Telefone',email:'E-mail',address:'Endereço',neighborhood:'Bairro',city:'Cidade',state:'UF',cnpj:'CNPJ'} as Record<string,string>)[k]}</label><input name={k} className="input" required={k==='name'} maxLength={k==='state'?2:undefined}/></div>)}</div><div className="field"><label>Segmento</label><select name="segment" className="select"><option value="">Não informado</option>{segments.map(s=><option key={s} value={s}>{labelize(s)}</option>)}</select></div><button className="btn btn-primary" disabled={busy}>Cadastrar empresa</button></form></Modal>}
     {importOpen&&<Modal title="Importar empresas por CSV" onClose={()=>{setImportOpen(false);setImportResult(null)}}><p className="subtle">Colunas: name,category,segment,city,state,phone,email,website,address,cnpj.</p><form className="stack" onSubmit={e=>{e.preventDefault();const file=(e.currentTarget.elements.namedItem('file') as HTMLInputElement).files?.[0];if(file)importCsv(file)}}><input name="file" aria-label="Arquivo CSV" className="input" type="file" accept=".csv,.txt" required/><button className="btn btn-primary" disabled={busy}>Importar CSV</button></form>{importResult&&<div className="panel panel-pad" style={{marginTop:16}}><p>Criadas: {importResult.created} · Mescladas: {importResult.merged} · Revisar: {importResult.review} · Inválidas: {importResult.invalid}</p>{importResult.errors?.map((e,i)=><p key={i} className="field-error">Linha {e.line}: {e.message}</p>)}<Link className="btn" to={`/${slug}/searches?search_id=${importResult.search_id}`}>Ver resultados</Link></div>}</Modal>}
     {searchOpen&&<SearchModal slug={slug} close={()=>setSearchOpen(false)} onCreated={(id,autoAudit)=>{setActiveSearch({id,autoAudit,startedAt:Date.now()});qc.invalidateQueries({queryKey:['companies',slug]})}}/>}
   </>
-}
-
-function CompanyEdit({company,save,busy}:{company:Company;save:(v:Record<string,unknown>)=>void;busy:boolean}){
-  return <form className="panel panel-pad stack" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);const body:Record<string,unknown>=Object.fromEntries(f.entries());const segment=f.get('segment')||null;if(segment!==(company.segment||null))body.segment=segment;else delete body.segment;save(body)}}><h3>Editar contato</h3><div className="grid-2">{['category','website','phone','email'].map(k=><div className="field" key={k}><label>{({category:'Categoria',website:'Site',phone:'Telefone',email:'E-mail'} as Record<string,string>)[k]}</label><input className="input" name={k} defaultValue={String(company[k as keyof Company]||'')}/></div>)}</div><div className="field"><label>Segmento</label><select className="select" name="segment" defaultValue={company.segment||''}><option value="">Sem segmento</option>{segments.map(s=><option key={s} value={s}>{labelize(s)}</option>)}</select></div>{company.segment_inferred&&company.segment&&<button className="btn btn-sm" type="button" disabled={busy} onClick={()=>save({segment:company.segment})}>Confirmar segmento inferido</button>}<button className="btn" disabled={busy}>Salvar alterações</button></form>
 }
 
 type Estimate={estimated_credits:number;auto_audit_max_credits:number;available_credits:number;provider:{key:string;label:string;is_demo:boolean}}

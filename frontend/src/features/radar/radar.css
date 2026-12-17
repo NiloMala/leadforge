@@ -1,3 +1,8 @@
+.radar-company-row{cursor:pointer}
+.radar-company-row:hover{background:rgba(89,141,234,.12)!important}
+.radar-company-name{font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.radar-company-name:hover{text-decoration:underline;color:#79afff}
+.radar-company-name:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:900px){
   .radar-results .table-wrap{overflow:visible}
   .radar-results .data-table,.radar-results .data-table tbody,.radar-results .data-table tr,.radar-results .data-table td{display:block;width:100%}

@@ -1,0 +1,26 @@
+.company-page{min-width:0}
+.company-back{align-self:flex-start;color:#79afff;font-weight:700}
+.company-header{min-width:0}
+.company-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,300px);gap:24px;align-items:start}
+.company-heading-main,.company-heading-side{min-width:0}
+.company-heading h1{font-size:clamp(24px,3vw,34px);line-height:1.2;overflow-wrap:anywhere;margin:0 0 8px}
+.company-heading p{overflow-wrap:anywhere;margin:8px 0}
+.company-heading-badges{display:flex;flex-wrap:wrap;gap:6px}
+.company-heading-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.company-score strong{display:block;font-size:26px;margin:3px 0}
+.company-score small{font-size:12px}.company-score .row{gap:5px}
+.company-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.company-tabs{display:flex;gap:5px;max-width:100%;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line)}
+.company-tabs button{position:relative;flex:none;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);padding:11px 14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.company-tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--blue)}
+.company-tabs button:disabled{opacity:.45;cursor:not-allowed}
+.company-tabs button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.company-tab-count,.company-tab-hot{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--panel2);font-size:11px}
+.company-tab-hot{color:var(--amber)}
+.company-tab-panel{min-width:0;outline:none}
+.company-two-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.company-tab-panel .panel{min-width:0;overflow-wrap:anywhere}
+.company-modal-actions{flex-wrap:wrap}
+@media(min-width:1280px){.company-two-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.company-heading{grid-template-columns:minmax(0,1fr)}.company-heading-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.company-heading-side{grid-template-columns:minmax(0,1fr)}.company-actions .btn{white-space:normal;text-align:center}}

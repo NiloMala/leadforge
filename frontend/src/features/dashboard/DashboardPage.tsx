@@ -95,7 +95,7 @@ export function DashboardPage({slug,workspace}:{slug:string;workspace:Workspace}
           <PanelHead icon={Sparkles} title="Lead Scoring" hint="(top oportunidades)" to={can('companies.view')?`${base}/radar?min_score=60`:undefined} cta="Ver todas"/>
           {d.top_scores.length?<ul className="dash-scores">{d.top_scores.map(s=><li key={s.company_id}>
             <span className="dash-score-icon"><Store size={20}/></span>
-            <span className="dash-score-name">{can('companies.view')?<Link to={`${base}/intelligence?company_id=${s.company_id}`}>{s.name}</Link>:<b>{s.name}</b>} <DemoBadge demo={s.is_demo}/><small>{[s.segment,s.city].filter(Boolean).join(' • ')}{s.incomplete?' • análise incompleta':''}</small></span>
+            <span className="dash-score-name">{can('companies.view')?<Link to={`${base}/radar/${s.company_id}?aba=inteligencia`}>{s.name}</Link>:<b>{s.name}</b>} <DemoBadge demo={s.is_demo}/><small>{[s.segment,s.city].filter(Boolean).join(' • ')}{s.incomplete?' • análise incompleta':''}</small></span>
             <span className={`dash-pill ${s.band}`}>{s.score}<small>/100</small></span>
           </li>)}</ul>:<EmptyState text="Ainda não há empresas com score."/>}
         </section>
