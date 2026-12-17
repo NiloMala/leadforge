@@ -54,6 +54,9 @@ Resposta (HTTP 200; um erro em uma empresa não derruba as outras):
     { "indice": 1, "nome": "Odonto Vida", "resultado": "duplicada", "id": 7, "motivo": "telefone" },
     { "indice": 2, "nome": "", "resultado": "erro", "motivo": "Campo inválido: nome (required)" } ] }
 ```
+**Reenviar empresas já cadastradas = enriquecer.** Não há endpoint separado: reenvie a empresa pelo mesmo `POST /prospeccao/lote` (mesmo telefone ou mesmo nome+cidade) com os campos novos. O resultado continua `"duplicada"` (nenhuma empresa nova, nenhuma oportunidade nova), mas o LeadForge **preenche somente os campos que estão vazios** na empresa e devolve `campos_preenchidos` com os nomes dos campos gravados (ex.: `["instagram","instagram_seguidores","especialidades"]`). Campo já preenchido **nunca é sobrescrito**; lista vazia = nada novo para gravar.
+Quando não localizar site ou Instagram, **omita** o campo: empresa sem `site` próprio entra nos filtros "Sem site próprio" e sem `instagram` entra em "Sem Instagram". Registre a conclusão em `identidade_digital` (ex.: "Sem site e sem Instagram localizados em 17/12").
+
 `motivo` de duplicada: `telefone` (mesmo telefone normalizado), `nome_cidade` (mesmo nome na mesma cidade) ou `cadastro_semelhante` (mesmo site/CNPJ ou nome muito parecido com contato em comum).
 
 ## GET /prospeccao?telefone=+5512981839812  ou  ?campanha=...

@@ -229,4 +229,32 @@ class ProspectingIntakeTest extends TestCase
         $this->assertSame(['Clinica A', 'Clinica B'], collect($names('campaign=Identidade'))->sort()->values()->all());
         $this->assertSame([], $names('campaign=Outra'));
     }
+    public function test_resending_a_duplicate_fills_only_empty_fields(): void
+    {
+        [$ws, $owner, $token] = $this->withMuseToken();
+        $this->asMuse($token);
+        $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'Antiga', 'empresas' => [
+            ['nome' => 'Art Dent', 'cidade' => 'Ubatuba', 'telefone' => '(12) 3832-1000', 'avaliacao' => 4.5],
+        ]])->assertOk()->assertJsonPath('resumo.criadas', 1);
+
+        $send = fn (array $extra) => $this->postJson($this->url($ws, 'prospeccao/lote'), ['campanha' => 'Reenvio', 'empresas' => [
+            ['nome' => 'Art Dent', 'cidade' => 'Ubatuba', 'telefone' => '(12) 3832-1000'] + $extra,
+        ]])->assertOk();
+
+        $r = $send(['instagram' => '@artdent', 'instagram_seguidores' => 800, 'especialidades' => ['Implantes'], 'identidade_digital' => 'So Instagram.', 'avaliacao' => 2.0])->json();
+        $this->assertSame('duplicada', $r['resultados'][0]['resultado']);
+        $this->assertEqualsCanonicalizing(['instagram', 'instagram_seguidores', 'especialidades', 'identidade_digital'], $r['resultados'][0]['campos_preenchidos']);
+
+        $c = Company::withoutGlobalScopes()->where('name', 'Art Dent')->first();
+        $this->assertSame('@artdent', $c->instagram);
+        $this->assertSame(800, $c->instagram_followers);
+        $this->assertSame(4.5, $c->rating, 'valor ja preenchido nao e sobrescrito');
+        $this->assertSame('1238321000', $c->landline);
+
+        // Segundo reenvio com outro Instagram: nada muda.
+        $r = $send(['instagram' => '@outro'])->json();
+        $this->assertSame([], $r['resultados'][0]['campos_preenchidos']);
+        $this->assertSame('@artdent', $c->fresh()->instagram);
+        $this->assertSame(1, Company::withoutGlobalScopes()->where('name', 'Art Dent')->count());
+    }
 }

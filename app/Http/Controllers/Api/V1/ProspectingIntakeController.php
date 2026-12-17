@@ -104,8 +104,13 @@ class ProspectingIntakeController extends ApiController
 
             [$existing, $reason] = $this->findExisting($ingestor, $row, $origin);
             if ($existing !== null) {
-                $results[] = $label + ['resultado' => 'duplicada', 'id' => $existing->id, 'motivo' => $reason];
+                // Reenviar uma empresa ja cadastrada completa so os campos que estao vazios; nunca sobrescreve.
+                $filled = $this->enrich($existing, $row, $item, $instagram, $landline, $siteType, $channels);
+                $results[] = $label + ['resultado' => 'duplicada', 'id' => $existing->id, 'motivo' => $reason, 'campos_preenchidos' => $filled];
                 $count['duplicadas']++;
+                if ($filled !== []) {
+                    $audit->record('prospecting.company_enriched', $existing, ['origin' => $origin, 'campos' => $filled, 'integration_id' => $integrationId]);
+                }
 
                 continue;
             }
@@ -191,6 +196,62 @@ class ProspectingIntakeController extends ApiController
         $companies = Company::query()->whereIn('id', $ids)->get();
 
         return response()->json(['existe' => $companies->isNotEmpty(), 'empresas' => $companies->map(fn (Company $c) => $this->describe($c))->values()]);
+    }
+
+    /**
+     * Preenche apenas os campos VAZIOS de uma empresa ja cadastrada com o que o agente enviou.
+     *
+     * @param  array<string,mixed>  $row
+     * @param  array<string,mixed>  $item
+     * @param  list<array<string,mixed>>  $channels
+     * @return list<string> nomes (do contrato da API) dos campos preenchidos
+     */
+    private function enrich(Company $company, array $row, array $item, ?string $instagram, ?string $landline, ?string $siteType, array $channels): array
+    {
+        $blank = fn ($v) => $v === null || $v === '' || $v === [];
+        $candidates = [
+            'telefone' => ['phone', $row['phone']],
+            'site' => ['website', $row['website']],
+            'bairro' => ['neighborhood', $row['neighborhood']],
+            'cnpj' => ['cnpj', $row['cnpj']],
+            'razao_social' => ['legal_name', $row['legal_name']],
+            'endereco' => ['address', $row['address']],
+            'avaliacao' => ['rating', $row['rating']],
+            'qtd_avaliacoes' => ['review_count', $row['review_count']],
+            'instagram' => ['instagram', $instagram],
+            'telefone_fixo' => ['landline', $landline],
+            'facebook' => ['facebook', $this->nullable($item['facebook'] ?? null)],
+            'google_maps_url' => ['google_maps_url', $this->nullable($item['google_maps_url'] ?? null)],
+            'instagram_seguidores' => ['instagram_followers', $item['instagram_seguidores'] ?? null],
+            'instagram_ultimo_post' => ['instagram_last_post_on', $item['instagram_ultimo_post'] ?? null],
+            'agendamento_online' => ['online_booking', array_key_exists('agendamento_online', $item) && $item['agendamento_online'] !== null ? (bool) $item['agendamento_online'] : null],
+            'site_tipo' => ['site_type', $siteType],
+            'site_qualidade' => ['site_quality', $siteType === 'proprio' ? ($item['site_qualidade'] ?? null) : null],
+            'especialidades' => ['specialties', DigitalIdentity::specialties($item['especialidades'] ?? null) ?: null],
+            'canais' => ['channels', $channels ?: null],
+            'identidade_digital' => ['digital_identity', $this->nullable($item['identidade_digital'] ?? null)],
+        ];
+
+        $changes = [];
+        $filled = [];
+        foreach ($candidates as $campo => [$column, $value]) {
+            if ($blank($value)) {
+                continue;
+            }
+            $current = $company->getRawOriginal($column);
+            if ($column === 'landline') {
+                $current = $company->landline; // considera o fixo derivado do telefone principal
+            }
+            if ($blank($current)) {
+                $changes[$column] = $value;
+                $filled[] = $campo;
+            }
+        }
+        if ($changes !== []) {
+            $company->forceFill($changes)->save();
+        }
+
+        return $filled;
     }
 
     /** @return array{0:?Company,1:?string} */
