@@ -181,6 +181,8 @@ class AdminPartnerController extends Controller
             'segments.*' => ['string', Rule::in(Segments::keys())],
             'landing_url' => [$required, 'url:https', 'max:255'],
             'demo_url' => ['nullable', 'url:https', 'max:255'],
+            // Video de demonstracao: https ou arquivo deste sistema (/media/videos/arquivo.mp4).
+            'video_url' => ['nullable', 'string', 'max:255', 'regex:~^(https://\S+|/media/videos/[A-Za-z0-9._-]+\.(mp4|webm))$~'],
             'price_cents' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'commission_percent' => [$required, 'numeric', 'min:0', 'max:100'],
             'active' => ['sometimes', 'boolean'],

@@ -87,6 +87,51 @@ class ShowcaseAndAiTest extends TestCase
         $this->assertStringContainsString('dúvida', $hot['followup_message']);
     }
 
+    public function test_video_is_sent_only_with_authorization_and_watching_is_tracked(): void
+    {
+        [$ws, $company] = $this->boot();
+        $url = $this->url($ws, "companies/{$company['id']}/showcases");
+
+        // Produto sem video cadastrado: nao envia.
+        $this->postJson($url, ['video' => true, 'authorized' => true])->assertStatus(422)->assertJsonValidationErrors('video');
+
+        PartnerProduct::query()->where('slug', 'barberflow')->update(['video_url' => '/media/videos/barberflow.mp4']);
+
+        // Sem a confirmacao de que o cliente autorizou: recusa.
+        $this->postJson($url, ['video' => true])->assertStatus(422)->assertJsonValidationErrors('authorized');
+
+        $r = $this->postJson($url, ['video' => true, 'authorized' => true])->assertCreated()->json();
+        $this->assertTrue($r['product']['has_video']);
+        $this->assertStringContainsString('vídeo', $r['message']);
+        $this->assertStringContainsString($r['url'], $r['message']);
+        $token = basename($r['url']);
+        $this->assertNotNull(Showcase::withoutGlobalScopes()->where('token', $token)->value('video_authorized_at'));
+
+        // A pagina publica mostra o player e o CSP permite midia do proprio dominio.
+        $page = $this->get("/apresentacao/{$token}", ['User-Agent' => self::HUMAN])->assertOk();
+        $page->assertSee('<video id="demo-video"', false)->assertSee('/media/videos/barberflow.mp4', false);
+        $this->assertStringContainsString("media-src 'self'", $page->headers->get('Content-Security-Policy'));
+        preg_match('/var v=("[A-Za-z0-9]{24}")/', $page->getContent(), $m);
+        $viewId = trim($m[1], '"');
+
+        // 25 s assistidos (dentro do tempo real na pagina) = lead quente, mesmo sem 1 min de leitura.
+        $this->travel(30)->seconds();
+        $this->postJson("/api/v1/public/showcases/{$token}/ping", ['v' => $viewId, 'seconds' => 28, 'scroll' => 10, 'video' => 25])->assertNoContent();
+        $e = $this->getJson($this->url($ws, "companies/{$company['id']}/engagement"))->assertOk()->json('data.0');
+        $this->assertSame(1, $e['video_plays']);
+        $this->assertSame(25, $e['video_seconds']);
+        $this->assertNotNull($e['video_authorized_at']);
+        $this->assertTrue($e['hot']);
+
+        // Valor absurdo e limitado ao tempo real e nunca diminui.
+        $this->postJson("/api/v1/public/showcases/{$token}/ping", ['v' => $viewId, 'seconds' => 29, 'scroll' => 10, 'video' => 3600])->assertNoContent();
+        $this->postJson("/api/v1/public/showcases/{$token}/ping", ['v' => $viewId, 'seconds' => 30, 'scroll' => 10, 'video' => 5])->assertNoContent();
+        $e = $this->getJson($this->url($ws, "companies/{$company['id']}/engagement"))->assertOk()->json('data.0');
+        $this->assertLessThanOrEqual(35, $e['video_seconds']);
+        $this->assertGreaterThanOrEqual(25, $e['video_seconds']);
+        $this->assertSame(1, $e['video_plays'], 'o mesmo visitante conta uma reproducao');
+    }
+
     public function test_unknown_or_malformed_tokens_are_404_and_pings_never_leak(): void
     {
         $this->boot();

@@ -42,6 +42,7 @@ class PublicShowcaseController extends Controller
                 'trial' => $product->slug === 'hub',
                 'hasWhatsapp' => $this->whatsappDigits($showcase->sender_phone) !== null,
                 'hasDemo' => (bool) ($partner['demo_url'] ?? null),
+                'videoUrl' => $partner['video_url'] ?? null,
                 'hasTrial' => (bool) ($partner['referral_url'] ?? null),
                 'viewId' => $viewId,
             ];
@@ -55,7 +56,7 @@ class PublicShowcaseController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Cache-Control' => 'private, no-store',
-            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{$nonce}'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{$nonce}'; img-src 'self' data:; media-src 'self' https:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
         ]);
     }
 
@@ -66,11 +67,12 @@ class PublicShowcaseController extends Controller
             'v' => ['required', 'string', 'size:24'],
             'seconds' => ['required', 'integer', 'min:0', 'max:14400'],
             'scroll' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'video' => ['nullable', 'integer', 'min:0', 'max:3600'],
         ]);
         $showcase = Showcase::withoutGlobalScopes()->where('token', $token)->first();
         $workspace = $showcase ? Workspace::query()->find($showcase->workspace_id) : null;
         if ($showcase && $workspace && $workspace->status === 'active') {
-            $this->current->run($workspace, fn () => $this->service->ping(Showcase::query()->findOrFail($showcase->id), $data['v'], (int) $data['seconds'], (int) ($data['scroll'] ?? 0), false));
+            $this->current->run($workspace, fn () => $this->service->ping(Showcase::query()->findOrFail($showcase->id), $data['v'], (int) $data['seconds'], (int) ($data['scroll'] ?? 0), false, (int) ($data['video'] ?? 0)));
         }
 
         return response()->json(null, 204);

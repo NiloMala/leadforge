@@ -62,6 +62,14 @@ final class ApproachMessage
         return "Combinado! Aqui é da {$who}. Montei uma apresentação rápida do {$product->name} pensando na {$company->name}, leva 1 minuto:\n{$url}\n\nSe fizer sentido, me diga e eu preparo uma proposta com os valores.";
     }
 
+    /** Envio do video de demonstracao (somente depois que o cliente autorizou receber). */
+    public static function video(Company $company, Product $product, string $url, ?string $sender): string
+    {
+        $who = $sender ?: 'nossa equipe';
+
+        return "Combinado! Aqui é da {$who}. Gravei um vídeo curtinho mostrando o {$product->name} funcionando, pensando na {$company->name}. Leva 1 minuto:\n{$url}\n\nDepois me conta o que achou e, se fizer sentido, preparo uma proposta com os valores.";
+    }
+
     /** Follow-up para quem ja abriu a apresentacao (nao afirma que viu; oferece ajuda). */
     public static function afterViewed(Company $company, Product $product, ?string $sender): string
     {

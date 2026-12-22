@@ -33,6 +33,7 @@ class Product extends TenantModel
             'commission_percent' => $partner->commission_percent,
             'landing_url' => $partner->landing_url,
             'demo_url' => $partner->demo_url,
+            'video_url' => $partner->video_url,
             'referral_url' => $partner->referralUrl(ReferralCode::forCurrentWorkspace()->code),
             'active' => $partner->active,
         ];

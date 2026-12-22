@@ -75,7 +75,7 @@ final class ShowcaseService
     }
 
     /** Batimento da pagina: tempo e rolagem sao absolutos e so crescem; o tempo nunca passa do relogio real. */
-    public function ping(Showcase $showcase, string $publicId, int $seconds, int $scroll, bool $cta): void
+    public function ping(Showcase $showcase, string $publicId, int $seconds, int $scroll, bool $cta, int $videoSeconds = 0): void
     {
         $view = ShowcaseView::query()->where('showcase_id', $showcase->id)->where('public_id', $publicId)->first();
         if ($view === null) {
@@ -85,12 +85,17 @@ final class ShowcaseService
         $seconds = max($view->seconds, min(max(0, $seconds), $ceiling));
         $scroll = max($view->max_scroll, min(100, max(0, $scroll)));
         $delta = $seconds - $view->seconds;
+        // Video: segundos assistidos (maior ponto alcancado), limitados ao tempo real na pagina.
+        $videoSeconds = max($view->video_seconds, min(max(0, $videoSeconds), $seconds + 5));
+        $firstPlay = $view->video_seconds === 0 && $videoSeconds > 0;
 
-        DB::transaction(function () use ($view, $showcase, $seconds, $scroll, $cta, $delta) {
-            $view->forceFill(['seconds' => $seconds, 'max_scroll' => $scroll, 'last_seen_at' => now(), 'cta_clicked' => $view->cta_clicked || $cta])->save();
+        DB::transaction(function () use ($view, $showcase, $seconds, $scroll, $cta, $delta, $videoSeconds, $firstPlay) {
+            $view->forceFill(['seconds' => $seconds, 'max_scroll' => $scroll, 'video_seconds' => $videoSeconds, 'last_seen_at' => now(), 'cta_clicked' => $view->cta_clicked || $cta])->save();
             Showcase::query()->whereKey($showcase->id)->update([
                 'total_seconds' => DB::raw('total_seconds + '.max(0, $delta)),
                 'max_scroll' => max((int) $showcase->max_scroll, $scroll),
+                'video_seconds' => max((int) $showcase->video_seconds, $videoSeconds),
+                'video_plays' => DB::raw('video_plays + '.($firstPlay ? 1 : 0)),
                 'last_viewed_at' => now(),
             ]);
         });

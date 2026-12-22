@@ -32,9 +32,24 @@ class ShowcaseController extends ApiController
             'product_id' => ['nullable', 'integer', $this->scopedExists('products')],
             'sender_phone' => ['nullable', 'string', 'max:20'],
             'ai' => ['sometimes', 'boolean'],
+            // Envio do video: so com a confirmacao de que o cliente autorizou receber.
+            'video' => ['sometimes', 'boolean'],
+            'authorized' => ['sometimes', 'boolean'],
         ]);
         $model = Company::query()->findOrFail($company);
+        if ($model->do_not_contact) {
+            throw ValidationException::withMessages(['company_id' => 'Esta empresa pediu para nao ser contatada.']);
+        }
         $product = $this->product($data['product_id'] ?? null, $model, $quick);
+        $wantsVideo = ! empty($data['video']);
+        if ($wantsVideo) {
+            if (empty($product->partner['video_url'])) {
+                throw ValidationException::withMessages(['video' => 'Este produto ainda nao tem video de demonstracao cadastrado.']);
+            }
+            if (empty($data['authorized'])) {
+                throw ValidationException::withMessages(['authorized' => 'Confirme que o cliente autorizou receber o video antes de enviar.']);
+            }
+        }
         $sender = Workspace::query()->find($this->workspaceId())?->name;
 
         $intro = null;
@@ -50,7 +65,13 @@ class ShowcaseController extends ApiController
         }
 
         $showcase = $this->service->create($model, $product, $data['sender_phone'] ?? null, $intro, $source);
-        $message = ApproachMessage::showcase($model, $product, $showcase->url(), $sender);
+        if ($wantsVideo) {
+            $showcase->forceFill(['video_authorized_at' => now()])->save();
+            app(\App\Services\AuditLogger::class)->record('showcase.video_authorized', $showcase, ['company_id' => $model->id, 'product' => $product->name]);
+        }
+        $message = $wantsVideo
+            ? ApproachMessage::video($model, $product, $showcase->url(), $sender)
+            : ApproachMessage::showcase($model, $product, $showcase->url(), $sender);
 
         return response()->json([
             'id' => $showcase->id,
@@ -58,7 +79,7 @@ class ShowcaseController extends ApiController
             'title' => $showcase->title,
             'intro' => $showcase->intro,
             'intro_source' => $showcase->intro_source,
-            'product' => ['id' => $product->id, 'name' => $product->name],
+            'product' => ['id' => $product->id, 'name' => $product->name, 'has_video' => ! empty($product->partner['video_url'])],
             'message' => $message,
             'whatsapp_url' => ApproachMessage::whatsappUrl($model->phone, $message),
             'note' => $note,
@@ -147,6 +168,9 @@ class ShowcaseController extends ApiController
             'total_seconds' => $s->total_seconds,
             'max_scroll' => $s->max_scroll,
             'cta_clicks' => $s->cta_clicks,
+            'video_authorized_at' => $s->video_authorized_at?->toIso8601String(),
+            'video_plays' => $s->video_plays,
+            'video_seconds' => $s->video_seconds,
             'first_viewed_at' => $s->first_viewed_at?->toIso8601String(),
             'last_viewed_at' => $s->last_viewed_at?->toIso8601String(),
             'hot' => $s->isHot(),

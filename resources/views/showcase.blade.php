@@ -29,6 +29,7 @@ header.top b{font-size:16px}
 .btn-primary{background:var(--accent);color:#06251a}
 .btn-ghost{border-color:rgba(255,255,255,.5);color:#fff}
 section{padding:54px 0}
+.video{margin:-34px auto 0;position:relative;z-index:2}.video video{display:block;width:100%;max-height:70vh;background:#000;border-radius:18px;box-shadow:0 24px 60px rgba(7,24,18,.35)}.video p{margin:10px 4px 0;font-size:14px;color:var(--muted)}
 section h2{font-size:clamp(22px,3.4vw,32px);margin:0 0 8px;letter-spacing:-.01em}
 .sub{color:var(--muted);margin:0 0 26px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
@@ -60,6 +61,10 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:13px;text-align:center}
         @if($hasDemo)<a class="btn btn-ghost" href="/apresentacao/{{ $token }}/ir/demo" rel="nofollow">Ver demonstração</a>@endif
     </div>
 </div></div>
+
+@if($videoUrl)
+<div class="wrap video"><video id="demo-video" controls playsinline preload="metadata" aria-label="Vídeo de demonstração do {{ $product->name }}"><source src="{{ $videoUrl }}" type="video/mp4">Seu navegador não reproduz este vídeo.</video><p>Veja o {{ $product->name }} funcionando em cerca de 1 minuto.</p></div>
+@endif
 
 <section><div class="wrap">
     <h2>O que você ganha</h2>
@@ -109,11 +114,13 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:13px;text-align:center}
 (function(){
   document.getElementById('print').addEventListener('click',function(){window.print()});
   var v=@json($viewId); if(!v)return;
-  var seconds=0,scroll=0,url='/api/v1/public/showcases/{{ $token }}/ping';
+  var seconds=0,scroll=0,vsec=0,url='/api/v1/public/showcases/{{ $token }}/ping';
   function pct(){var h=document.documentElement.scrollHeight-window.innerHeight;return h>0?Math.min(100,Math.round(window.scrollY/h*100)):100}
   window.addEventListener('scroll',function(){scroll=Math.max(scroll,pct())},{passive:true});
-  function send(){var b=JSON.stringify({v:v,seconds:seconds,scroll:Math.max(scroll,pct())});
+  function send(){var b=JSON.stringify({v:v,seconds:seconds,scroll:Math.max(scroll,pct()),video:Math.round(vsec)});
     if(navigator.sendBeacon){navigator.sendBeacon(url,new Blob([b],{type:'application/json'}))}else{fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true})}}
+  var vid=document.getElementById('demo-video');
+  if(vid){vid.addEventListener('timeupdate',function(){if(vid.currentTime>vsec)vsec=Math.min(vid.currentTime,3600)});vid.addEventListener('play',function(){setTimeout(send,1500)});vid.addEventListener('pause',send);vid.addEventListener('ended',send)}
   setInterval(function(){if(!document.hidden){seconds+=5}},5000);
   setInterval(function(){if(!document.hidden){send()}},15000);
   document.addEventListener('visibilitychange',function(){if(document.hidden)send()});

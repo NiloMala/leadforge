@@ -26,6 +26,7 @@ class PartnerController extends ApiController
             'description' => $p->description,
             'segments' => $p->segments ?? [],
             'demo_url' => $p->demo_url,
+            'video_url' => $p->video_url,
             'price_cents' => $p->price_cents,
             'commission_percent' => $p->commission_percent,
             'referral_url' => $p->referralUrl($code),
