@@ -16,7 +16,8 @@ class TaskController extends ApiController
     {
         $this->authorizeAbility(Permissions::CRM_VIEW);
 
-        $query = Task::query()->with(['assignee', 'opportunity'])
+        $query = Task::query()->with(['assignee', 'opportunity', 'company'])
+            ->when($request->query('kind'), fn ($q, $v) => $q->where('kind', $v))
             ->orderByRaw('due_at is null')->orderBy('due_at')->orderBy('id')
             ->when($request->query('assigned_to'), fn ($q, $v) => $q->where('assigned_to', $v))
             ->when($request->query('opportunity_id'), fn ($q, $v) => $q->where('opportunity_id', $v))

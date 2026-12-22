@@ -107,6 +107,23 @@ class CompanyController extends ApiController
      * Exclui um lead (ex.: nao qualificou). Apaga junto o que depende dele (oportunidades, propostas, diagnosticos,
      * recomendacoes, apresentacoes e o que o agente informou). Bloqueia quando ha historico que nao pode sumir.
      */
+    /** Marca que o primeiro contato foi feito (WhatsApp, Instagram...) e agenda os follow-ups. */
+    public function contacted(Request $request, int $company, \App\Services\OutreachService $outreach): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $data = $request->validate(['channel' => ['nullable', Rule::in(['whatsapp', 'instagram', 'telefone', 'email'])]]);
+
+        return response()->json($outreach->markContacted(Company::query()->findOrFail($company), $data['channel'] ?? 'whatsapp'));
+    }
+
+    /** O lead respondeu: para a cadencia e leva a oportunidade para negociacao. */
+    public function replied(int $company, \App\Services\OutreachService $outreach): JsonResponse
+    {
+        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+
+        return response()->json($outreach->markReplied(Company::query()->findOrFail($company)));
+    }
+
     public function destroy(int $company, AuditLogger $audit): JsonResponse
     {
         $this->authorizeAbility(Permissions::COMPANIES_MANAGE);

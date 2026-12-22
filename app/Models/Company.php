@@ -32,6 +32,8 @@ class Company extends TenantModel
             'segment_inferred' => 'boolean',
             'do_not_contact' => 'boolean',
             'do_not_contact_at' => 'datetime',
+            'contacted_at' => 'datetime',
+            'replied_at' => 'datetime',
             'rating' => 'float',
             'review_count' => 'integer',
             'verified_at' => 'datetime',

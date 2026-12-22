@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Company;
 use App\Models\Product;
+use App\Support\DigitalDiagnosis;
 
 /**
  * Mensagens de abordagem por WhatsApp. Duas peças:
@@ -20,9 +21,13 @@ final class ApproachMessage
         $city = $company->city ? " em {$company->city}" : '';
         $site = $company->website ? null : "Reparei que não achei um site de vocês no Google";
 
-        $hook = $site && ! self::isSaas($product)
-            ? "Falo da {$who}. {$site}, e isso faz o cliente ir para o concorrente."
-            : "Falo da {$who}. Vi a {$company->name}{$city} e acho que o {$product->name} pode ajudar vocês.";
+        // Gancho com fatos reais da empresa (nota no Google, site, agendamento, Instagram); sem dado, cai no texto geral.
+        $facts = DigitalDiagnosis::hook($company);
+        $hook = $facts
+            ? "Falo da {$who}. Vi a {$company->name}{$city}: {$facts}. Preparei um diagnóstico rápido da presença digital de vocês."
+            : ($site && ! self::isSaas($product)
+                ? "Falo da {$who}. {$site}, e isso faz o cliente ir para o concorrente."
+                : "Falo da {$who}. Vi a {$company->name}{$city} e acho que o {$product->name} pode ajudar vocês.");
 
         return "Olá, tudo bem? Falo com o responsável pela {$company->name}?\n\n"
             .$hook."\n\n"
@@ -68,6 +73,47 @@ final class ApproachMessage
         $who = $sender ?: 'nossa equipe';
 
         return "Combinado! Aqui é da {$who}. Gravei um vídeo curtinho mostrando o {$product->name} funcionando, pensando na {$company->name}. Leva 1 minuto:\n{$url}\n\nDepois me conta o que achou e, se fizer sentido, preparo uma proposta com os valores.";
+    }
+
+    /**
+     * Cadencia de follow-up para quem NAO respondeu ao primeiro contato. Cada passo e curto, traz uma saida gentil
+     * e so leva link quando o passo e de entrega (raiox). O video nunca vai sem autorizacao: o passo "video" apenas pergunta.
+     *
+     * @param  'raiox'|'video'|'ajuda'|'encerramento'  $step
+     */
+    public static function cadence(string $step, Company $company, Product $product, ?string $url, ?string $sender, bool $hasVideo): string
+    {
+        $who = $sender ?: 'nossa equipe';
+
+        return match ($step) {
+            'raiox' => $url
+                ? "Olá! Aqui é da {$who}. Deixei pronto um diagnóstico rápido da presença digital da {$company->name} (e como o {$product->name} entra nisso), leva 1 minuto:\n{$url}\n\nSe não for o momento, é só me avisar."
+                : "Olá! Aqui é da {$who}. Posso te mandar um diagnóstico rápido da presença digital da {$company->name}? Se não for o momento, é só me avisar.",
+            'video' => $hasVideo
+                ? "Oi! Gravei um vídeo de 1 minuto mostrando o {$product->name} funcionando, pensando na {$company->name}. Quer que eu te envie por aqui?"
+                : "Oi! Posso te mostrar em 10 minutos como o {$product->name} funcionaria na {$company->name}? Me diga um horário que fique bom para você.",
+            'ajuda' => "Olá! Aqui é da {$who}. Ficou alguma dúvida sobre o {$product->name}? Posso fazer uma demonstração rápida ou deixar um teste pronto para vocês. O que prefere?",
+            default => "Olá! Vou encerrar o contato por aqui para não incomodar. Se o {$product->name} fizer sentido para a {$company->name} mais para frente, é só me chamar. Boa semana!",
+        };
+    }
+
+    /** Roteiro curto para audio de WhatsApp (20 a 30 segundos), para quem prefere falar. */
+    public static function audioScript(Company $company, Product $product, ?string $sender): string
+    {
+        $who = $sender ?: 'nossa equipe';
+        $facts = DigitalDiagnosis::hook($company);
+
+        return "Oi, tudo bem? Aqui é da {$who}. ".($facts ? ucfirst($facts).'. ' : "Estava olhando a {$company->name}. ")
+            ."Eu trabalho com o {$product->name}, que ajuda negócios como o de vocês a se organizarem e a serem encontrados. "
+            .'Posso te mandar um resumo de um minuto por aqui? Se não for o momento, sem problema, é só me avisar.';
+    }
+
+    /** Link para abrir a conversa no Instagram (DM) de um @usuario, quando o agente informou o perfil. */
+    public static function instagramDmUrl(?string $handle): ?string
+    {
+        $handle = ltrim(trim((string) $handle), '@');
+
+        return preg_match('/^[A-Za-z0-9._]{1,30}$/', $handle) ? "https://ig.me/m/{$handle}" : null;
     }
 
     /** Follow-up para quem ja abriu a apresentacao (nao afirma que viu; oferece ajuda). */

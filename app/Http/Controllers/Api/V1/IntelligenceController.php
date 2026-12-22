@@ -99,7 +99,12 @@ class IntelligenceController extends ApiController
                         return;
                     }
                     $opening = ApproachMessage::opening($company, $r->product, $sender);
-                    $r->setAttribute('approach', ['opening' => $opening, 'whatsapp_url' => ApproachMessage::whatsappUrl($company->phone, $opening)]);
+                    $r->setAttribute('approach', [
+                        'opening' => $opening,
+                        'whatsapp_url' => ApproachMessage::whatsappUrl($company->phone, $opening),
+                        'instagram_dm_url' => ApproachMessage::instagramDmUrl($company->instagram),
+                        'audio_script' => ApproachMessage::audioScript($company, $r->product, $sender),
+                    ]);
                 }),
         ];
     }

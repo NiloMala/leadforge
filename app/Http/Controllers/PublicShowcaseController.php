@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Showcase;
+use App\Models\Site;
+use App\Support\DigitalDiagnosis;
 use App\Models\Workspace;
 use App\Sales\ShowcaseContent;
+use App\Services\OutreachService;
 use App\Services\ShowcaseService;
 use App\Tenancy\CurrentWorkspace;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +19,7 @@ use Illuminate\Http\Response;
 /** Pagina publica da apresentacao. Sem login e sem cookies: o acesso e o token do link. */
 class PublicShowcaseController extends Controller
 {
-    public function __construct(private readonly ShowcaseService $service, private readonly CurrentWorkspace $current)
+    public function __construct(private readonly ShowcaseService $service, private readonly CurrentWorkspace $current, private readonly OutreachService $outreach)
     {
     }
 
@@ -28,7 +31,16 @@ class PublicShowcaseController extends Controller
             $company = Company::query()->find($showcase->company_id);
             $product = Product::query()->with('prices')->find($showcase->product_id);
             abort_if($company === null || $product === null, 404);
+            $first = $showcase->first_viewed_at === null;
             $viewId = $this->isBot($request) ? null : $this->service->recordView($showcase, $request);
+            if ($viewId !== null && $first) {
+                // Primeira abertura por uma pessoa: vira tarefa "quente" para quem ainda nao respondeu. Nunca derruba a pagina.
+                try {
+                    $this->outreach->onShowcaseOpened($showcase);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
             $partner = $product->partner;
 
             return [
@@ -45,6 +57,8 @@ class PublicShowcaseController extends Controller
                 'videoUrl' => $partner['video_url'] ?? null,
                 'hasTrial' => (bool) ($partner['referral_url'] ?? null),
                 'viewId' => $viewId,
+                'diagnosis' => DigitalDiagnosis::findings($company),
+                'siteDraft' => $this->siteDraft($company),
             ];
         });
 
@@ -58,6 +72,14 @@ class PublicShowcaseController extends Controller
             'Cache-Control' => 'private, no-store',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{$nonce}'; img-src 'self' data:; media-src 'self' https:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
         ]);
+    }
+
+    /** Link do site-rascunho da empresa (publicado, ou a previa com token), quando a fabrica de sites ja gerou um. */
+    private function siteDraft(Company $company): ?string
+    {
+        $site = Site::query()->where('company_id', $company->id)->whereNotIn('status', ['removed'])->latest('id')->first();
+
+        return $site ? ($site->status === 'published' ? $site->url : $site->preview_url) : null;
     }
 
     /** Batimento de tempo/rolagem. Responde 204 sempre (nao revela se o token existe). */

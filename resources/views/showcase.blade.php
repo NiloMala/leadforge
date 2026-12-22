@@ -35,6 +35,9 @@ section h2{font-size:clamp(22px,3.4vw,32px);margin:0 0 8px;letter-spacing:-.01em
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .card{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:20px}
 .card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.raiox{list-style:none;margin:0;padding:0;display:grid;gap:10px}.raiox li{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.raiox .dot{flex:none;width:22px;height:22px;border-radius:50%;margin-top:2px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}.raiox .good .dot{background:var(--accent)}.raiox .gap .dot{background:#c9822b}
+.draft{margin-top:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:18px 20px}.draft p{margin:0;flex:1 1 260px;color:var(--muted)}
 .num{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;align-items:center;justify-content:center;font-weight:700;margin-bottom:10px}
 .price{background:var(--soft);border-radius:20px;border:1px solid var(--line);padding:30px;text-align:center}
 .price .v{font-size:clamp(30px,6vw,46px);font-weight:800;color:var(--brand);letter-spacing:-.02em}
@@ -64,6 +67,23 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:13px;text-align:center}
 
 @if($videoUrl)
 <div class="wrap video"><video id="demo-video" controls playsinline preload="metadata" aria-label="Vídeo de demonstração do {{ $product->name }}"><source src="{{ $videoUrl }}" type="video/mp4">Seu navegador não reproduz este vídeo.</video><p>Veja o {{ $product->name }} funcionando em cerca de 1 minuto.</p></div>
+@endif
+
+@if(count($diagnosis) >= 2 || $siteDraft)
+<section style="background:#fafcfb"><div class="wrap">
+    <h2>Raio-X da presença digital da {{ $company->name }}</h2>
+    <p class="sub">O que encontramos em fontes públicas, como o Google e o Instagram. Se algo estiver desatualizado, é só nos avisar.</p>
+    @if(count($diagnosis) >= 2)
+    <ul class="raiox">
+        @foreach($diagnosis as $f)
+            <li class="{{ $f['kind'] }}"><span class="dot" aria-hidden="true">{{ $f['kind'] === 'good' ? '✓' : '!' }}</span><span>{{ $f['text'] }}</span></li>
+        @endforeach
+    </ul>
+    @endif
+    @if($siteDraft)
+    <div class="draft"><p>Já deixamos um rascunho de site para a {{ $company->name }}, só para você ver como poderia ficar.</p><a class="btn btn-primary" href="{{ $siteDraft }}" target="_blank" rel="noopener nofollow">Ver o rascunho do site</a></div>
+    @endif
+</div></section>
 @endif
 
 <section><div class="wrap">
