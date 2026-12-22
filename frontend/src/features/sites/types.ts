@@ -1,6 +1,8 @@
 export type SiteStatus='draft'|'published'|'unpublished'|'removed'
 export type SiteService={title:string;description:string|null}
-export type SiteContent={name?:string|null;segment_label?:string|null;tagline?:string|null;about?:string|null;address?:string|null;neighborhood?:string|null;city?:string|null;state?:string|null;phone?:string|null;email?:string|null;whatsapp?:string|null;rating?:number|null;review_count?:number|null;cta_label?:string|null;services?:SiteService[]}
+export type SiteTextItem={title:string;text:string|null}
+export type SiteFaq={q:string;a:string|null}
+export type SiteContent={name?:string|null;segment_label?:string|null;hero_title?:string|null;tagline?:string|null;about?:string|null;address?:string|null;neighborhood?:string|null;city?:string|null;state?:string|null;phone?:string|null;email?:string|null;whatsapp?:string|null;rating?:number|null;review_count?:number|null;cta_label?:string|null;services?:SiteService[];highlights?:SiteTextItem[];steps?:SiteTextItem[];faq?:SiteFaq[];ai_generated?:boolean}
 export type SiteTemplate={key:string;name:string;description:string;segments:string[];palette:{bg:string;ink:string;accent:string;accent_ink:string;soft:string}}
 export type SiteMessage={id:number;variant:'direct'|'curious'|'short';body:string;wa_url:string;status:'draft'|'sent';created_at:string;sent_at:string|null}
 export type Site={id:number;company_id:number;company?:{id:number;name:string;segment:string|null;city:string|null;phone:string|null;do_not_contact?:boolean};template_key:string;subdomain:string;status:SiteStatus;content:SiteContent;sender_name:string|null;sender_phone:string|null;published_at:string|null;unpublished_at:string|null;views_count:number;first_viewed_at:string|null;last_viewed_at:string|null;url:string;preview_url:string;created_at:string;updated_at:string;messages?:SiteMessage[]}
