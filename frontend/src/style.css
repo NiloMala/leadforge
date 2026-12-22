@@ -17,3 +17,29 @@
 .kbd-hint{font:600 11px var(--font);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--panel2);white-space:nowrap}
 
 .drawer{overflow-x:hidden}.drawer p,.drawer div,.drawer small,.drawer span{overflow-wrap:anywhere}
+
+/* Menu lateral compacto: grupos recolhíveis, itens de 32px */
+.app-shell{grid-template-columns:224px minmax(0,1fr)}
+.sidebar{padding:18px 10px;gap:14px}
+.sidebar .logo-full{padding:0 8px 10px}
+.side-nav{display:flex;flex-direction:column;gap:2px}
+.side-section{display:flex;flex-direction:column;gap:2px}
+.side-section+.side-section{margin-top:10px}
+.side-label{margin:8px 10px 4px;color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.side-link{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font:600 13px var(--font);text-align:left;cursor:pointer}
+.side-link svg{flex:none;color:var(--muted)}
+.side-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-link:hover{background:var(--panel)}
+.side-link.active{background:var(--blue-soft);color:var(--text)}
+.side-link.active svg{color:var(--blue)}
+.side-toggle.current{color:var(--text)}
+.side-toggle.current svg:first-child{color:var(--blue)}
+.side-chevron{margin-left:auto}
+.side-sub{display:flex;flex-direction:column;gap:1px;margin:2px 0 4px 18px;padding-left:12px;border-left:1px solid var(--line)}
+.side-sublink{display:block;padding:6px 10px;border-radius:7px;color:var(--muted);font-size:12.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-sublink:hover{color:var(--text);background:var(--panel)}
+.side-sublink.active{color:var(--blue);background:var(--blue-soft);font-weight:700}
+:root:not([data-theme='light']) .side-sublink.active{color:#fff;background:var(--blue)}
+.side-link:focus-visible,.side-sublink:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+@media(max-width:760px){.app-shell{display:block}.sidebar:has(.mobile-nav input:checked) .side-nav{display:flex}.sidebar .side-nav{display:none}}
+.sidebar .lp-wordmark{color:var(--text)}
