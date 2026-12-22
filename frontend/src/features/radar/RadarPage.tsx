@@ -7,6 +7,7 @@ import type {Company,Page,Search,Workspace} from '../../lib/types'
 import {Badge,DataTable,DemoBadge,ErrorState,Modal,Skeleton,useApiError,useToast} from '../../components/ui'
 import {DigitalSignals} from './CompanyDigitalPresence'
 import {CompanyPage} from './CompanyPage'
+import {BlockedLeads} from './BlockedLeads'
 import './radar.css'
 
 const statusTone=(s:string)=>s==='succeeded'||s==='qualified'||s==='created'?'success':s==='failed'||s==='disqualified'?'danger':s==='running'||s==='review'?'warning':'neutral'
@@ -26,6 +27,7 @@ function RadarListPage({slug,workspace}:{slug:string;workspace:Workspace}){
   const navigate=useNavigate()
   const [newCompany,setNewCompany]=useState(false)
   const [importOpen,setImportOpen]=useState(false)
+  const [blockedOpen,setBlockedOpen]=useState(false)
   const [searchOpen,setSearchOpen]=useState(false)
   const [busy,setBusy]=useState(false)
   const [activeSearch,setActiveSearch]=useState<{id:number;autoAudit:boolean;startedAt:number}|null>(null)
@@ -54,7 +56,7 @@ function RadarListPage({slug,workspace}:{slug:string;workspace:Workspace}){
   const togglePresence=()=>{const p=new URLSearchParams(sp);if(presenceReady){p.delete('has_website');p.delete('instagram_active');p.delete('min_rating')}else{p.set('has_website','0');p.set('instagram_active','1');p.set('min_rating','4')}p.delete('page');setSp(p)}
   const activeFilters=Array.from(sp.entries()).filter(([key])=>key!=='page'&&key!=='sort'&&key in filterNames)
   return <>
-    <div className="page-heading"><div><h1>Radar de empresas</h1><p className="subtle">Encontre e qualifique negócios com base nos dados disponíveis.</p></div><div className="row" style={{flexWrap:'wrap'}}>{workspace.permissions.includes('searches.run')&&<button className="btn btn-primary" onClick={()=>setSearchOpen(true)}>Nova pesquisa</button>}{can&&<><button className="btn" onClick={()=>setImportOpen(true)}>Importar CSV</button><button className="btn" onClick={()=>setNewCompany(true)}>Nova empresa</button></>}</div></div>
+    <div className="page-heading"><div><h1>Radar de empresas</h1><p className="subtle">Encontre e qualifique negócios com base nos dados disponíveis.</p></div><div className="row" style={{flexWrap:'wrap'}}>{workspace.permissions.includes('searches.run')&&<button className="btn btn-primary" onClick={()=>setSearchOpen(true)}>Nova pesquisa</button>}{can&&<><button className="btn" onClick={()=>setImportOpen(true)}>Importar CSV</button><button className="btn" onClick={()=>setNewCompany(true)}>Nova empresa</button><button className="btn" onClick={()=>setBlockedOpen(true)}>Leads bloqueados</button></>}</div></div>
     <div className="filters">
       {[['q','Nome'],['city','Cidade'],['state','UF'],['source','Origem']].map(([k,label])=><div className="field" key={k}><label>{label}</label><input className="input" value={sp.get(k)||''} onChange={e=>update(k,e.target.value)} placeholder={k==='source'?'Ex.: muse':undefined}/></div>)}
       <div className="field"><label>Score mínimo</label><input className="input" type="number" min="0" max="100" value={sp.get('min_score')||''} onChange={e=>update('min_score',e.target.value)}/></div>
@@ -85,6 +87,7 @@ function RadarListPage({slug,workspace}:{slug:string;workspace:Workspace}){
       <td>{c.latest_score?<div title="Score não é probabilidade de venda"><b>{c.latest_score.score}/100</b> <Badge tone={scoreTone(c.latest_score.band)}>{labelize(c.latest_score.band)}</Badge><br/><small className="subtle">cobertura {c.latest_score.coverage}%</small> {c.latest_score.incomplete&&<span title={partialHint}><Badge tone="warning">parcial</Badge></span>}</div>:<span className="subtle">Sem score</span>}</td>
     </tr>}/>}</div>
     {newCompany&&<Modal title="Nova empresa" onClose={()=>setNewCompany(false)}><form className="stack" onSubmit={e=>{e.preventDefault();saveCompany(new FormData(e.currentTarget))}}><div className="grid-2">{['name','category','website','phone','email','address','neighborhood','city','state','cnpj'].map(k=><div className="field" key={k}><label>{({name:'Nome *',category:'Categoria',website:'Site',phone:'Telefone',email:'E-mail',address:'Endereço',neighborhood:'Bairro',city:'Cidade',state:'UF',cnpj:'CNPJ'} as Record<string,string>)[k]}</label><input name={k} className="input" required={k==='name'} maxLength={k==='state'?2:undefined}/></div>)}</div><div className="field"><label>Segmento</label><select name="segment" className="select"><option value="">Não informado</option>{segments.map(s=><option key={s} value={s}>{labelize(s)}</option>)}</select></div><button className="btn btn-primary" disabled={busy}>Cadastrar empresa</button></form></Modal>}
+    {blockedOpen&&<BlockedLeads slug={slug} onClose={()=>setBlockedOpen(false)}/>}
     {importOpen&&<Modal title="Importar empresas por CSV" onClose={()=>{setImportOpen(false);setImportResult(null)}}><p className="subtle">Colunas: name,category,segment,city,state,phone,email,website,address,cnpj.</p><form className="stack" onSubmit={e=>{e.preventDefault();const file=(e.currentTarget.elements.namedItem('file') as HTMLInputElement).files?.[0];if(file)importCsv(file)}}><input name="file" aria-label="Arquivo CSV" className="input" type="file" accept=".csv,.txt" required/><button className="btn btn-primary" disabled={busy}>Importar CSV</button></form>{importResult&&<div className="panel panel-pad" style={{marginTop:16}}><p>Criadas: {importResult.created} · Mescladas: {importResult.merged} · Revisar: {importResult.review} · Inválidas: {importResult.invalid}</p>{importResult.errors?.map((e,i)=><p key={i} className="field-error">Linha {e.line}: {e.message}</p>)}<Link className="btn" to={`/${slug}/searches?search_id=${importResult.search_id}`}>Ver resultados</Link></div>}</Modal>}
     {searchOpen&&<SearchModal slug={slug} close={()=>setSearchOpen(false)} onCreated={(id,autoAudit)=>{setActiveSearch({id,autoAudit,startedAt:Date.now()});qc.invalidateQueries({queryKey:['companies',slug]})}}/>}
   </>

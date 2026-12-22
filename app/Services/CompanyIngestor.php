@@ -28,6 +28,10 @@ final class CompanyIngestor
 
     private const NAME_SIMILARITY = 80.0;
 
+    public function __construct(private readonly LeadBlocklist $blocklist)
+    {
+    }
+
     /** @param array<string,mixed> $row @return array<string,mixed> */
     public function normalizeRow(array $row): array
     {
@@ -122,6 +126,15 @@ final class CompanyIngestor
     /** Ingere e registra o resultado na pesquisa/importacao. @param array<string,mixed> $license */
     public function ingestInto(Search $search, array $row, string $source, string $dataOrigin, array $license = [], bool $isDemo = false): SearchResult
     {
+        // Lead excluido pelo usuario nao volta por pesquisa nem CSV (se ja existe cadastro, segue o fluxo normal).
+        if ($this->blocklist->find($row) !== null && $this->findDuplicate($row, $source) === null) {
+            return SearchResult::create([
+                'search_id' => $search->id,
+                'outcome' => 'blocked',
+                'payload' => ['row' => ['name' => trim((string) ($row['name'] ?? ''))]],
+            ]);
+        }
+
         $result = $this->ingest($row, $source, $dataOrigin, $license, $isDemo);
 
         return SearchResult::create([

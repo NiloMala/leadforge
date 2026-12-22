@@ -48,7 +48,7 @@ Em vez de texto livre no `diagnostico`, envie estes campos. Eles viram dado filt
 
 Resposta (HTTP 200; um erro em uma empresa não derruba as outras):
 ```json
-{ "campanha": "...", "resumo": { "criadas": 4, "duplicadas": 1, "erros": 0 },
+{ "campanha": "...", "resumo": { "criadas": 4, "duplicadas": 1, "bloqueadas": 0, "erros": 0 },
   "resultados": [
     { "indice": 0, "nome": "Art Dent...", "resultado": "criada", "id": 12, "oportunidade_id": 31 },
     { "indice": 1, "nome": "Odonto Vida", "resultado": "duplicada", "id": 7, "motivo": "telefone" },
@@ -56,6 +56,8 @@ Resposta (HTTP 200; um erro em uma empresa não derruba as outras):
 ```
 **Reenviar empresas já cadastradas = enriquecer.** Não há endpoint separado: reenvie a empresa pelo mesmo `POST /prospeccao/lote` (mesmo telefone ou mesmo nome+cidade) com os campos novos. O resultado continua `"duplicada"` (nenhuma empresa nova, nenhuma oportunidade nova), mas o LeadForge **preenche somente os campos que estão vazios** na empresa e devolve `campos_preenchidos` com os nomes dos campos gravados (ex.: `["instagram","instagram_seguidores","especialidades"]`). Campo já preenchido **nunca é sobrescrito**; lista vazia = nada novo para gravar.
 Quando não localizar site ou Instagram, **omita** o campo: empresa sem `site` próprio entra nos filtros "Sem site próprio" e sem `instagram` entra em "Sem Instagram". Registre a conclusão em `identidade_digital` (ex.: "Sem site e sem Instagram localizados em 17/12").
+
+**`"resultado": "bloqueada"`** (motivo `excluida_pelo_usuario`): o usuário excluiu esse lead. Nada foi gravado; **não reenvie** nem aborde essa empresa. O reconhecimento é por telefone, CNPJ, Instagram ou nome + cidade. Na consulta por telefone, o campo `bloqueada: true` avisa antes do envio.
 
 `motivo` de duplicada: `telefone` (mesmo telefone normalizado), `nome_cidade` (mesmo nome na mesma cidade) ou `cadastro_semelhante` (mesmo site/CNPJ ou nome muito parecido com contato em comum).
 

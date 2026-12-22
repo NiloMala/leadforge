@@ -62,7 +62,7 @@ class ProspectingIntakeTest extends TestCase
         $this->asMuse($token);
 
         $r = $this->postJson($this->url($ws, 'prospeccao/lote'), $this->lote())->assertOk()->json();
-        $this->assertSame(['criadas' => 5, 'duplicadas' => 0, 'erros' => 0], $r['resumo']);
+        $this->assertSame(['criadas' => 5, 'duplicadas' => 0, 'bloqueadas' => 0, 'erros' => 0], $r['resumo']);
         $this->assertSame(['criada'], array_unique(array_column($r['resultados'], 'resultado')));
 
         $first = Company::withoutGlobalScopes()->where('name', 'like', 'Art Dent%')->first();
@@ -81,7 +81,7 @@ class ProspectingIntakeTest extends TestCase
 
         // Reenviar o mesmo lote: tudo duplicado, nada novo (criterio de aceite).
         $again = $this->postJson($this->url($ws, 'prospeccao/lote'), $this->lote())->assertOk()->json();
-        $this->assertSame(['criadas' => 0, 'duplicadas' => 5, 'erros' => 0], $again['resumo']);
+        $this->assertSame(['criadas' => 0, 'duplicadas' => 5, 'bloqueadas' => 0, 'erros' => 0], $again['resumo']);
         $this->assertSame(5, Company::withoutGlobalScopes()->count());
         $this->assertSame(5, Opportunity::withoutGlobalScopes()->count());
 
@@ -110,7 +110,7 @@ class ProspectingIntakeTest extends TestCase
             ['nome' => 'Clinica Realmente Nova', 'cidade' => 'Ubatuba', 'telefone' => '12991110000'],
         ]])->assertOk()->json();
 
-        $this->assertSame(['criadas' => 1, 'duplicadas' => 2, 'erros' => 2], $r['resumo']);
+        $this->assertSame(['criadas' => 1, 'duplicadas' => 2, 'bloqueadas' => 0, 'erros' => 2], $r['resumo']);
         $this->assertSame('telefone', $r['resultados'][0]['motivo']);
         $this->assertSame('nome_cidade', $r['resultados'][1]['motivo']);
         $this->assertNotNull($r['resultados'][0]['id']);
@@ -191,7 +191,7 @@ class ProspectingIntakeTest extends TestCase
                 'avaliacao' => 3.9, 'instagram' => '@clinicab', 'instagram_seguidores' => 300, 'instagram_ultimo_post' => now()->subDays(200)->toDateString(), 'agendamento_online' => true],
             ['nome' => 'Clinica C', 'cidade' => 'Ubatuba', 'telefone' => '12997773003', 'site' => 'https://linktr.ee/clinicac', 'instagram_ultimo_post' => '2999-01-01'],
         ]])->assertOk()->json();
-        $this->assertSame(['criadas' => 2, 'duplicadas' => 0, 'erros' => 1], $r['resumo']);
+        $this->assertSame(['criadas' => 2, 'duplicadas' => 0, 'bloqueadas' => 0, 'erros' => 1], $r['resumo']);
         $this->assertStringContainsString('instagram_ultimo_post', $r['resultados'][2]['motivo']);
 
         $this->app['auth']->forgetGuards();

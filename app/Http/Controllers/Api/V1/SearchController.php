@@ -111,6 +111,7 @@ class SearchController extends ApiController
             'created' => (int) ($counts['created'] ?? 0),
             'merged' => (int) ($counts['merged'] ?? 0),
             'review' => (int) ($counts['review'] ?? 0),
+            'blocked' => (int) ($counts['blocked'] ?? 0),
         ]]);
     }
 

@@ -6,12 +6,14 @@ use App\Models\Company;
 use App\Models\OpportunityScore;
 use App\Services\AuditLogger;
 use App\Services\CompanyIngestor;
+use App\Services\LeadBlocklist;
 use App\Services\CsvCompanyImporter;
 use App\Support\Normalize;
 use App\Support\Permissions;
 use App\Support\Segments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
 
@@ -72,7 +74,7 @@ class CompanyController extends ApiController
         return response()->json(Company::query()->with(['sources', 'latestScore', 'intakes'])->findOrFail($company));
     }
 
-    public function store(Request $request, CompanyIngestor $ingestor, AuditLogger $audit): JsonResponse
+    public function store(Request $request, CompanyIngestor $ingestor, AuditLogger $audit, LeadBlocklist $blocklist): JsonResponse
     {
         $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
         $data = $request->validate([
@@ -98,15 +100,12 @@ class CompanyController extends ApiController
         }
 
         $result = $ingestor->ingest($data, 'manual', 'declared', ['name' => 'Cadastro manual', 'storable' => true, 'ttl_days' => null]);
+        $blocklist->release($data);
         $audit->record('company.created', $result['company']);
 
         return response()->json($result['company'], 201);
     }
 
-    /**
-     * Exclui um lead (ex.: nao qualificou). Apaga junto o que depende dele (oportunidades, propostas, diagnosticos,
-     * recomendacoes, apresentacoes e o que o agente informou). Bloqueia quando ha historico que nao pode sumir.
-     */
     /** Marca que o primeiro contato foi feito (WhatsApp, Instagram...) e agenda os follow-ups. */
     public function contacted(Request $request, int $company, \App\Services\OutreachService $outreach): JsonResponse
     {
@@ -124,9 +123,16 @@ class CompanyController extends ApiController
         return response()->json($outreach->markReplied(Company::query()->findOrFail($company)));
     }
 
-    public function destroy(int $company, AuditLogger $audit): JsonResponse
+    /**
+     * Exclui um lead (ex.: nao qualificou). Apaga junto o que depende dele (oportunidades, propostas, diagnosticos,
+     * recomendacoes, apresentacoes e o que o agente informou). Bloqueia quando ha historico que nao pode sumir.
+     * Por padrao o lead entra na lista de bloqueio e nao volta sozinho; `block=false` permite que volte.
+     */
+    public function destroy(Request $request, int $company, AuditLogger $audit, LeadBlocklist $blocklist): JsonResponse
     {
         $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $request->validate(['block' => ['sometimes', 'boolean']]);
+        $block = $request->boolean('block', true);
         $model = Company::query()->findOrFail($company);
 
         $blocker = match (true) {
@@ -138,9 +144,14 @@ class CompanyController extends ApiController
         };
         abort_if($blocker !== null, 409, $blocker);
 
-        $summary = ['name' => $model->name, 'city' => $model->city, 'phone' => $model->phone, 'source' => $model->source];
-        $audit->record('company.deleted', $model, $summary);
-        $model->delete();
+        $summary = ['name' => $model->name, 'city' => $model->city, 'phone' => $model->phone, 'source' => $model->source, 'blocked' => $block];
+        DB::transaction(function () use ($model, $audit, $summary, $block, $blocklist) {
+            if ($block) {
+                $blocklist->add($model);
+            }
+            $audit->record('company.deleted', $model, $summary);
+            $model->delete();
+        });
 
         return response()->json(null, 204);
     }

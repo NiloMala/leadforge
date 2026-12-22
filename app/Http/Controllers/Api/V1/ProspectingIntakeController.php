@@ -9,6 +9,7 @@ use App\Models\Opportunity;
 use App\Models\ProspectIntake;
 use App\Services\AuditLogger;
 use App\Services\CompanyIngestor;
+use App\Services\LeadBlocklist;
 use App\Services\OpportunityService;
 use App\Services\QuickProposalService;
 use App\Support\DigitalIdentity;
@@ -27,7 +28,7 @@ class ProspectingIntakeController extends ApiController
 {
     public const MAX_BATCH = 50;
 
-    public function batch(Request $request, CompanyIngestor $ingestor, OpportunityService $opportunities, QuickProposalService $quick, AuditLogger $audit): JsonResponse
+    public function batch(Request $request, CompanyIngestor $ingestor, OpportunityService $opportunities, QuickProposalService $quick, AuditLogger $audit, LeadBlocklist $blocklist): JsonResponse
     {
         $this->authorizeAbility(Permissions::PROSPECTING_INTAKE);
         $head = $request->validate([
@@ -42,7 +43,7 @@ class ProspectingIntakeController extends ApiController
             ->whereHas('role', fn ($q) => $q->where('key', 'owner'))->orderBy('id')->value('user_id');
 
         $results = [];
-        $count = ['criadas' => 0, 'duplicadas' => 0, 'erros' => 0];
+        $count = ['criadas' => 0, 'duplicadas' => 0, 'bloqueadas' => 0, 'erros' => 0];
         foreach (array_values($head['empresas']) as $i => $item) {
             $item = is_array($item) ? $item : [];
             $label = ['indice' => $i, 'nome' => is_string($item['nome'] ?? null) ? $item['nome'] : null];
@@ -115,6 +116,14 @@ class ProspectingIntakeController extends ApiController
                 continue;
             }
 
+            // Lead que o usuario excluiu: nao volta pelo agente.
+            if ($blocklist->find($row + ['landline' => $landline, 'instagram' => $instagram]) !== null) {
+                $results[] = $label + ['resultado' => 'bloqueada', 'motivo' => 'excluida_pelo_usuario'];
+                $count['bloqueadas']++;
+
+                continue;
+            }
+
             try {
                 $outcome = $ingestor->ingest($row, $origin, 'declared');
                 $company = $outcome['company'];
@@ -179,7 +188,7 @@ class ProspectingIntakeController extends ApiController
     }
 
     /** Consulta por telefone (qualquer formato) ou por campanha, para o agente nao repetir. */
-    public function lookup(Request $request): JsonResponse
+    public function lookup(Request $request, LeadBlocklist $blocklist): JsonResponse
     {
         $this->authorizeAbility(Permissions::PROSPECTING_INTAKE);
         $request->validate(['telefone' => ['nullable', 'string', 'max:30'], 'campanha' => ['nullable', 'string', 'max:190']]);
@@ -189,7 +198,7 @@ class ProspectingIntakeController extends ApiController
             $phone = Normalize::phone($request->query('telefone'));
             $companies = $phone === null ? collect() : Company::query()->where('phone', $phone)->get();
 
-            return response()->json(['existe' => $companies->isNotEmpty(), 'empresas' => $companies->map(fn (Company $c) => $this->describe($c))->values()]);
+            return response()->json(['existe' => $companies->isNotEmpty(), 'bloqueada' => $companies->isEmpty() && $blocklist->find(['phone' => $phone]) !== null, 'empresas' => $companies->map(fn (Company $c) => $this->describe($c))->values()]);
         }
 
         $ids = ProspectIntake::query()->where('campaign', trim((string) $request->query('campanha')))->orderBy('id')->limit(200)->pluck('company_id');

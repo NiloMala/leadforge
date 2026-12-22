@@ -49,7 +49,7 @@ final class CsvCompanyImporter
         ]);
 
         $license = ['name' => 'Lista informada pelo usuario (declarada)', 'ttl_days' => null, 'storable' => true, 'fields_allowed' => ['*']];
-        $counts = ['created' => 0, 'merged' => 0, 'review' => 0, 'invalid' => 0];
+        $counts = ['created' => 0, 'merged' => 0, 'review' => 0, 'blocked' => 0, 'invalid' => 0];
         $errors = [];
         $line = 1;
         $processed = 0;

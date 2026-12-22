@@ -92,6 +92,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('companies/{company}', [CompanyController::class, 'show']);
             Route::patch('companies/{company}', [CompanyController::class, 'update']);
             Route::delete('companies/{company}', [CompanyController::class, 'destroy']);
+            Route::get('blocked-leads', [\App\Http\Controllers\Api\V1\BlockedLeadController::class, 'index']);
+            Route::delete('blocked-leads/{blockedLead}', [\App\Http\Controllers\Api\V1\BlockedLeadController::class, 'destroy']);
             Route::get('funnel', [\App\Http\Controllers\Api\V1\FunnelController::class, 'index']);
             Route::post('companies/{company}/contacted', [CompanyController::class, 'contacted']);
             Route::post('companies/{company}/replied', [CompanyController::class, 'replied']);
