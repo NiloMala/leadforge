@@ -1,0 +1,10 @@
+.funnel-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.funnel-steps li{display:grid;gap:6px}
+.funnel-label{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.funnel-label b{font-size:18px}
+.funnel-bar{height:12px;border-radius:999px;background:rgba(127,127,127,.22);overflow:hidden}
+.funnel-bar span{display:block;height:100%;border-radius:999px;background:var(--accent,#1fa971)}
+.funnel-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.funnel-kpis>div{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:12px}
+.funnel-kpis b{font-size:22px}
+.funnel-page .table-wrap{overflow-x:auto}

@@ -172,10 +172,10 @@ final class OutreachService
         return count(self::CADENCE);
     }
 
-    /** Daqui a N dias, as 9h; domingo vira segunda. */
+    /** Daqui a N dias, as 9h de Brasilia (12h UTC); domingo vira segunda. */
     private function businessMorning(int $days): Carbon
     {
-        $date = now()->addDays($days)->setTime(9, 0);
+        $date = now()->addDays($days)->utc()->setTime(12, 0);
 
         return $date->isSunday() ? $date->addDay() : $date;
     }

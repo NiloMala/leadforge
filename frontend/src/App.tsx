@@ -2,7 +2,7 @@ import {lazy,Suspense,useEffect,useState} from 'react'
 import {Link,Navigate,NavLink,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {SidebarNav,type NavModule} from './components/SidebarNav'
-import {Menu,Search,Sun,Moon,Wallet,FileText,ClipboardList,BarChart3,Handshake} from 'lucide-react'
+import {Menu,Search,Sun,Moon,Wallet,FileText,ClipboardList,BarChart3,Handshake,Filter} from 'lucide-react'
 import {api,getSession,setSession,ws} from './lib/api'
 import {modules} from './lib/modules'
 import type {Session,Workspace} from './lib/types'
@@ -12,6 +12,7 @@ import {Wordmark} from './features/public/Logo'
 import {Login} from './features/auth/Login'
 import {ChangePasswordPage} from './features/auth/ChangePasswordPage'
 import {DashboardPage} from './features/dashboard/DashboardPage'
+import {FunnelPage} from './features/funnel/FunnelPage'
 import {CatalogPage} from './features/catalog/CatalogPage'
 import {RadarPage} from './features/radar/RadarPage'
 import {SearchesPage} from './features/radar/SearchesPage'
@@ -36,8 +37,8 @@ function ProposalsRoute(props:{slug:string;workspace:Workspace}){return <Suspens
 function OrdersRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><OrdersPage {...props}/></Suspense>}
 function ReportsRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><ReportsPage {...props}/></Suspense>}
 function PartnersRoute(props:{slug:string;workspace:Workspace}){return <Suspense fallback={<Skeleton/>}><PartnersPage {...props}/></Suspense>}
-const workspaceModules=[...modules,{id:'proposals',engine:'Produção',label:'Propostas',permission:'proposals.view',route:'proposals',icon:FileText},{id:'orders',engine:'Produção',label:'Pedidos',permission:'orders.view',route:'orders',icon:ClipboardList},{id:'reports',engine:'Visão geral',label:'Relatórios',permission:'reports.view',route:'reports',icon:BarChart3},{id:'partners',engine:'Produção',label:'Parceiros',permission:'partners.view',route:'partners',icon:Handshake},{id:'searches',engine:'Prospecção',label:'Pesquisas',permission:'companies.view',route:'searches',icon:Search}]
-const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,engagement:WhoOpenedPage,crm:CrmPage,tasks:TasksPage,catalog:CatalogPage,sites:SitesRoute,proposals:ProposalsRoute,orders:OrdersRoute,reports:ReportsRoute,partners:PartnersRoute,credits:CreditsPage,integrations:IntegrationsPage,audit:AuditPage}
+const workspaceModules=[...modules,{id:'proposals',engine:'Produção',label:'Propostas',permission:'proposals.view',route:'proposals',icon:FileText},{id:'orders',engine:'Produção',label:'Pedidos',permission:'orders.view',route:'orders',icon:ClipboardList},{id:'reports',engine:'Visão geral',label:'Relatórios',permission:'reports.view',route:'reports',icon:BarChart3},{id:'partners',engine:'Produção',label:'Parceiros',permission:'partners.view',route:'partners',icon:Handshake},{id:'searches',engine:'Prospecção',label:'Pesquisas',permission:'companies.view',route:'searches',icon:Search},{id:'funnel',engine:'Prospecção',label:'Funil de conversão',permission:'companies.view',route:'funnel',icon:Filter}]
+const pageByRoute:Record<string,React.ComponentType<{slug:string;workspace:Workspace}>>={dashboard:DashboardPage,radar:RadarPage,searches:SearchesPage,intelligence:IntelligencePage,engagement:WhoOpenedPage,crm:CrmPage,tasks:TasksPage,funnel:FunnelPage,catalog:CatalogPage,sites:SitesRoute,proposals:ProposalsRoute,orders:OrdersRoute,reports:ReportsRoute,partners:PartnersRoute,credits:CreditsPage,integrations:IntegrationsPage,audit:AuditPage}
 
 function WorkspaceApp(){
   const {slug=''}=useParams()

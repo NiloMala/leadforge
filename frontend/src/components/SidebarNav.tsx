@@ -10,7 +10,7 @@ type Section={label?:string;entries:Entry[]}
 const sections:Section[]=[
   {entries:[{type:'link',id:'dashboard'},{type:'link',id:'reports'}]},
   {label:'Comercial',entries:[
-    {type:'group',id:'prospecting',label:'Prospecção',icon:Search,items:['radar','searches','engagement','intelligence']},
+    {type:'group',id:'prospecting',label:'Prospecção',icon:Search,items:['radar','searches','engagement','intelligence','funnel']},
     {type:'group',id:'sales',label:'Vendas',icon:Workflow,items:['crm','tasks','proposals','orders']},
   ]},
   {label:'Produção',entries:[{type:'group',id:'production',label:'Soluções',icon:Layers3,items:['catalog','sites','partners']}]},

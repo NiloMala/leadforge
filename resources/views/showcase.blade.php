@@ -71,8 +71,12 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:13px;text-align:center}
 
 @if(count($diagnosis) >= 2 || $siteDraft)
 <section style="background:#fafcfb"><div class="wrap">
+    @if(count($diagnosis) >= 2)
     <h2>Raio-X da presença digital da {{ $company->name }}</h2>
     <p class="sub">O que encontramos em fontes públicas, como o Google e o Instagram. Se algo estiver desatualizado, é só nos avisar.</p>
+    @else
+    <h2>Um rascunho de site para a {{ $company->name }}</h2>
+    @endif
     @if(count($diagnosis) >= 2)
     <ul class="raiox">
         @foreach($diagnosis as $f)
