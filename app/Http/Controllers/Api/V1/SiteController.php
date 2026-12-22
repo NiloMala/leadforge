@@ -7,6 +7,7 @@ use App\Models\Site;
 use App\Models\SiteMessage;
 use App\Services\AuditLogger;
 use App\Sites\ContentBuilder;
+use App\Sites\SiteCopyService;
 use App\Sites\MessageComposer;
 use App\Sites\SubdomainGenerator;
 use App\Sites\TemplateRegistry;
@@ -22,6 +23,8 @@ use Illuminate\Validation\ValidationException;
 class SiteController extends ApiController
 {
     private const BULK_LIMIT = 10;
+
+    private const BULK_AI_LIMIT = 3;
 
     public function templates(): JsonResponse
     {
@@ -74,7 +77,7 @@ class SiteController extends ApiController
             }
         }
 
-        $site = $this->createFor($company, $data, $audit);
+        $site = $this->createFor($company, $data, $audit, true);
 
         return response()->json($site->load('company:id,name,segment,city,phone'), 201);
     }
@@ -102,7 +105,8 @@ class SiteController extends ApiController
             } elseif (Site::query()->where('company_id', $id)->whereIn('status', ['draft', 'published'])->exists()) {
                 $skipped[] = ['company_id' => $id, 'reason' => 'already_has_site'];
             } else {
-                $created[] = $this->createFor($company, $data, $audit);
+                // IA so nos primeiros rascunhos do lote (cada texto leva alguns segundos); os demais usam o texto-base e podem ser regerados.
+                $created[] = $this->createFor($company, $data, $audit, count($created) < self::BULK_AI_LIMIT);
             }
         }
 
@@ -128,6 +132,16 @@ class SiteController extends ApiController
             'content.services' => ['sometimes', 'array', 'max:8'],
             'content.services.*.title' => ['required_with:content.services', 'string', 'max:60'],
             'content.services.*.description' => ['nullable', 'string', 'max:240'],
+            'content.hero_title' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'content.highlights' => ['sometimes', 'array', 'max:4'],
+            'content.highlights.*.title' => ['required_with:content.highlights', 'string', 'max:60'],
+            'content.highlights.*.text' => ['nullable', 'string', 'max:200'],
+            'content.steps' => ['sometimes', 'array', 'max:4'],
+            'content.steps.*.title' => ['required_with:content.steps', 'string', 'max:50'],
+            'content.steps.*.text' => ['nullable', 'string', 'max:160'],
+            'content.faq' => ['sometimes', 'array', 'max:6'],
+            'content.faq.*.q' => ['required_with:content.faq', 'string', 'max:120'],
+            'content.faq.*.a' => ['nullable', 'string', 'max:320'],
         ]);
 
         if (isset($data['subdomain'])) {
@@ -141,8 +155,9 @@ class SiteController extends ApiController
         DB::transaction(function () use ($model, $data, $audit) {
             $content = $model->content;
             foreach ($data['content'] ?? [] as $key => $value) {
-                $content[$key] = is_array($value) ? array_values(array_map(
-                    fn ($item) => ['title' => strip_tags((string) $item['title']), 'description' => strip_tags((string) ($item['description'] ?? ''))],
+                $fields = ['services' => ['title', 'description'], 'highlights' => ['title', 'text'], 'steps' => ['title', 'text'], 'faq' => ['q', 'a']][$key] ?? null;
+                $content[$key] = is_array($value) && $fields !== null ? array_values(array_map(
+                    fn ($item) => collect($fields)->mapWithKeys(fn ($f) => [$f => strip_tags((string) ($item[$f] ?? ''))])->all(),
                     $value
                 )) : (is_string($value) ? strip_tags($value) : $value);
             }
@@ -161,11 +176,12 @@ class SiteController extends ApiController
         $model = Site::query()->with('company')->findOrFail($site);
         abort_if($model->status === 'removed', 404);
 
-        $model->content = ContentBuilder::build($model->company);
+        $result = app(SiteCopyService::class)->enrich($model->company, ContentBuilder::build($model->company));
+        $model->content = $result['content'];
         $model->save();
-        $audit->record('site.regenerated', $model);
+        $audit->record('site.regenerated', $model, ['source' => $result['source'], 'credits' => $result['credits']]);
 
-        return response()->json($model->fresh());
+        return response()->json($model->fresh()->toArray() + ['ai' => ['source' => $result['source'], 'credits' => $result['credits'], 'note' => $result['note']]]);
     }
 
     public function publish(int $site, AuditLogger $audit): JsonResponse
@@ -273,16 +289,20 @@ class SiteController extends ApiController
     }
 
     /** @param array<string,mixed> $data */
-    private function createFor(Company $company, array $data, AuditLogger $audit): Site
+    private function createFor(Company $company, array $data, AuditLogger $audit, bool $ai = false): Site
     {
-        return DB::transaction(function () use ($company, $data, $audit) {
+        $content = ContentBuilder::build($company);
+        $copy = $ai ? app(SiteCopyService::class)->enrich($company, $content) : null;
+        $content = $copy['content'] ?? $content;
+
+        return DB::transaction(function () use ($company, $data, $audit, $content) {
             $site = Site::create([
                 'company_id' => $company->id,
                 'created_by' => request()->user()?->id,
                 'template_key' => $data['template_key'] ?? TemplateRegistry::forSegment($company->segment),
                 'subdomain' => $data['subdomain'] ?? SubdomainGenerator::generate($company->name, $company->city),
                 'status' => 'draft',
-                'content' => ContentBuilder::build($company),
+                'content' => $content,
                 'sender_name' => $data['sender_name'] ?? null,
                 'sender_phone' => $data['sender_phone'] ?? null,
                 'preview_token' => Str::random(32),

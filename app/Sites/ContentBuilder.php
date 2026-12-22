@@ -89,6 +89,32 @@ final class ContentBuilder
             'rating' => $company->rating !== null && $company->review_count ? (float) $company->rating : null,
             'review_count' => $company->review_count ?: null,
             'cta_label' => 'Falar pelo WhatsApp',
+            'steps' => self::steps($whatsapp !== null),
+            'faq' => self::faq($whatsapp !== null, $place, (bool) $company->address),
         ];
+    }
+
+    /** Passos genericos e verdadeiros para qualquer negocio; a IA os substitui por versoes do segmento. */
+    private static function steps(bool $whatsapp): array
+    {
+        return [
+            ['title' => 'Fale com a gente', 'text' => $whatsapp ? 'Envie uma mensagem pelo WhatsApp e conte o que você procura.' : 'Ligue e conte o que você procura.'],
+            ['title' => 'Combine os detalhes', 'text' => 'Confirme horários, valores e condições direto com a empresa.'],
+            ['title' => 'Seja atendido', 'text' => 'Receba o atendimento com a atenção que você merece.'],
+        ];
+    }
+
+    private static function faq(bool $whatsapp, string $place, bool $hasAddress): array
+    {
+        $contact = $whatsapp ? 'pelo WhatsApp' : 'por telefone';
+        $faq = [
+            ['q' => 'Como entro em contato?', 'a' => "É só chamar {$contact} usando os dados desta página."],
+            ['q' => 'Quais são os horários de funcionamento?', 'a' => "Os horários podem variar. Confirme {$contact} antes de ir."],
+        ];
+        if ($hasAddress) {
+            $faq[] = ['q' => 'Onde vocês ficam?', 'a' => ($place !== '' ? "Atendemos em {$place}. " : '').'Use o mapa no fim da página para traçar a rota.'];
+        }
+
+        return $faq;
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /** Renderiza um template com dados ficticios, sem banco, para iterar no visual: php artisan sites:sample barbearia */
 class RenderSiteSample extends Command
 {
-    protected $signature = 'sites:sample {template? : chave do template (todos se omitido)} {--minimal : empresa sem telefone, endereco, nota e e-mail} {--out=storage/app/site-samples : pasta de saida}';
+    protected $signature = 'sites:sample {template? : chave do template (todos se omitido)} {--minimal : empresa sem telefone, endereco, nota e e-mail} {--ai : escreve os textos com a IA de verdade (usa ANTHROPIC_API_KEY, sem creditos)} {--out=storage/app/site-samples : pasta de saida}';
 
     protected $description = 'Gera HTML de exemplo dos templates de site com dados ficticios';
 
@@ -40,6 +40,13 @@ class RenderSiteSample extends Command
                 ]);
             $site = (new Site())->forceFill(['template_key' => $key, 'subdomain' => 'exemplo-'.$key, 'sender_name' => 'Ana Souza', 'sender_phone' => '11988887777', 'status' => 'published', 'preview_token' => 'x']);
             $site->content = ContentBuilder::build($company);
+            if ($this->option('ai')) {
+                $service = app(\App\Sites\SiteCopyService::class);
+                $raw = $service->rawCopy($company, $site->content);
+                $copy = $service->sanitize($raw, $company, $site->content);
+                $this->line($copy === null ? 'IA reprovada na validacao; usando textos-base.' : 'IA aprovada: '.implode(', ', array_keys($copy)));
+                $site->content = array_merge($site->content, $copy ?? []);
+            }
 
             $html = view(TemplateRegistry::view($key), [
                 'site' => $site, 'c' => $site->content, 'palette' => TemplateRegistry::get($key)['palette'],

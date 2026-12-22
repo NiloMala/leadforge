@@ -136,7 +136,8 @@ final class AiMessageService
             'messages' => [['role' => 'user', 'content' => '<dados>'.json_encode($facts, JSON_UNESCAPED_UNICODE).'</dados>']],
         ])->throw();
 
-        return trim((string) data_get($response->json(), 'content.0.text', ''));
+        // O modelo pode devolver blocos de raciocinio (type=thinking) antes do texto: usa so os blocos de texto.
+        return trim(collect($response->json('content', []))->where('type', 'text')->pluck('text')->implode(''));
     }
 
     /** Recusa saidas inutilizaveis: vazia, longa, com link nao autorizado ou sem saida gentil no primeiro contato. */
