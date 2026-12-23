@@ -109,7 +109,7 @@ class CompanyController extends ApiController
     /** Marca que o primeiro contato foi feito (WhatsApp, Instagram...) e agenda os follow-ups. */
     public function contacted(Request $request, int $company, \App\Services\OutreachService $outreach): JsonResponse
     {
-        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $this->authorizeAbility(Permissions::CRM_MANAGE);
         $data = $request->validate(['channel' => ['nullable', Rule::in(['whatsapp', 'instagram', 'telefone', 'email'])]]);
 
         return response()->json($outreach->markContacted(Company::query()->findOrFail($company), $data['channel'] ?? 'whatsapp'));
@@ -118,7 +118,7 @@ class CompanyController extends ApiController
     /** O lead respondeu: para a cadencia e leva a oportunidade para negociacao. */
     public function replied(int $company, \App\Services\OutreachService $outreach): JsonResponse
     {
-        $this->authorizeAbility(Permissions::COMPANIES_MANAGE);
+        $this->authorizeAbility(Permissions::CRM_MANAGE);
 
         return response()->json($outreach->markReplied(Company::query()->findOrFail($company)));
     }

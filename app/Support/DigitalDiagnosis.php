@@ -19,7 +19,7 @@ final class DigitalDiagnosis
 
         if ($company->rating !== null && (float) $company->rating >= 4.0 && (int) $company->review_count >= 10) {
             $rating = number_format((float) $company->rating, 1, ',', '');
-            $out[] = ['kind' => 'good', 'text' => "Boa reputação no Google: nota {$rating} em {$company->review_count} avaliações.", 'hook' => "vi que vocês têm nota {$rating} no Google ({$company->review_count} avaliações)"];
+            $out[] = ['kind' => 'good', 'text' => "Boa reputação no Google: nota {$rating} em {$company->review_count} avaliações.", 'hook' => "vocês têm nota {$rating} no Google ({$company->review_count} avaliações)"];
         }
 
         if ($company->site_type === 'rede_social') {
@@ -39,7 +39,7 @@ final class DigitalDiagnosis
             if ($days > 30) {
                 $out[] = ['kind' => 'gap', 'text' => "O Instagram está sem postagens há {$days} dias.", 'hook' => 'o Instagram está sem postagens recentes'];
             } else {
-                $out[] = ['kind' => 'good', 'text' => 'Instagram ativo, com postagens recentes.', 'hook' => 'vi que o Instagram de vocês está ativo'];
+                $out[] = ['kind' => 'good', 'text' => 'Instagram ativo, com postagens recentes.', 'hook' => 'o Instagram de vocês está ativo'];
             }
         }
 

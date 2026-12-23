@@ -139,7 +139,7 @@ final class ApproachMessage
 
     public static function benefit(Company $company, Product $product): string
     {
-        return match ($product->slug) {
+        return match (self::baseSlug($product->slug)) {
             'barberflow' => 'O BarberFlow é um sistema de agendamento e gestão para barbearias: o cliente marca o horário sozinho, recebe lembrete automático e você tem menos faltas e menos recado perdido no WhatsApp.',
             'clinigest' => 'O CliniGest organiza agenda, pacientes e prontuários da clínica em um só lugar, com confirmação de consultas para ajudar a reduzir faltas.',
             'odontogest' => 'O OdontoGest reúne agenda, fichas dos pacientes e orçamentos do consultório em um só lugar, para a equipe gastar menos tempo com papel e planilha.',
@@ -151,6 +151,12 @@ final class ApproachMessage
                     ? "Trabalho com {$product->name} para negócios como o de vocês, e posso mostrar um exemplo pronto."
                     : 'Posso montar uma página profissional, com WhatsApp e mapa, para o cliente encontrar e chamar vocês em um clique.'),
         };
+    }
+
+    /** Slug do parceiro sem o sufixo que o catalogo acrescenta quando ja havia um produto com o mesmo slug. */
+    public static function baseSlug(string $slug): string
+    {
+        return (string) preg_replace('/-saas(-\d+)?$/', '', $slug);
     }
 
     private static function isSaas(Product $product): bool

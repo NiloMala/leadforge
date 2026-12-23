@@ -83,13 +83,13 @@ class OutreachTest extends TestCase
         $this->assertNotNull($this->inWorkspace($ws, fn () => $company->fresh()->replied_at));
     }
 
-    public function test_do_not_contact_and_salesperson_are_refused(): void
+    public function test_do_not_contact_and_roles_without_crm_are_refused(): void
     {
         [$ws, $company] = $this->lead(['do_not_contact' => true]);
         $this->postJson($this->url($ws, "companies/{$company->id}/contacted"))->assertStatus(422);
 
         $other = $this->makeCompany($ws, ['name' => 'Outra', 'segment' => 'barbearia']);
-        Sanctum::actingAs($this->makeMember($ws, 'salesperson'));
+        Sanctum::actingAs($this->makeMember($ws, 'prospector'));
         $this->postJson($this->url($ws, "companies/{$other->id}/contacted"))->assertForbidden();
     }
 

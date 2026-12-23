@@ -71,7 +71,7 @@ final class ShowcaseContent
             ],
         ];
 
-        $c = $map[$product->slug] ?? [
+        $c = $map[\App\Support\ApproachMessage::baseSlug($product->slug)] ?? [
             'headline' => $product->name,
             'subtitle' => $product->description ?: "Solução {$product->name} para o seu negócio.",
             'benefits' => [
@@ -83,7 +83,7 @@ final class ShowcaseContent
         ];
 
         $c['kind'] = $product->kind;
-        $c['cta'] = $product->slug === 'hub' ? 'Testar grátis por 7 dias' : ($product->kind === 'system' ? 'Quero conhecer' : 'Quero saber mais');
+        $c['cta'] = \App\Support\ApproachMessage::baseSlug($product->slug) === 'hub' ? 'Testar grátis por 7 dias' : ($product->kind === 'system' ? 'Quero conhecer' : 'Quero saber mais');
 
         return $c;
     }
