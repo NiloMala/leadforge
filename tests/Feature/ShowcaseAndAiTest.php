@@ -165,7 +165,10 @@ class ShowcaseAndAiTest extends TestCase
         Http::assertSent(function ($req) {
             $body = $req->data();
 
+            // O raciocinio do modelo conta no max_tokens: teto baixo faz a resposta voltar sem texto.
             return $req->hasHeader('x-api-key', 'test-key')
+                && $body['max_tokens'] >= 2000
+                && $body['output_config'] === ['effort' => 'low']
                 && str_contains($body['messages'][0]['content'], '<dados>')
                 && str_contains($body['messages'][0]['content'], 'Barbearia Navalha')
                 && ! str_contains($body['messages'][0]['content'], '12999991111'); // telefone nao vai para a IA
@@ -191,5 +194,21 @@ class ShowcaseAndAiTest extends TestCase
         $r = $this->postJson($this->url($ws, "companies/{$company['id']}/ai-message"), ['goal' => 'opening'])->assertOk()->json();
         $this->assertSame('template', $r['source']);
         $this->assertSame(0, $r['credits']);
+    }
+
+    public function test_truncated_or_refused_ai_answer_falls_back_without_charging(): void
+    {
+        [$ws, $company] = $this->boot();
+        config(['leadforge.ai.key' => 'test-key']);
+        $this->grantCredits($ws, 5);
+        Http::fake(['api.anthropic.com/*' => Http::sequence()
+            ->push(['stop_reason' => 'max_tokens', 'content' => [['type' => 'thinking', 'thinking' => '']]])
+            ->push(['stop_reason' => 'refusal', 'content' => [['type' => 'text', 'text' => 'Oi! Aqui é']]])]);
+
+        foreach ([1, 2] as $_) {
+            $r = $this->postJson($this->url($ws, "companies/{$company['id']}/ai-message"), ['goal' => 'afterViewed'])->assertOk()->json();
+            $this->assertSame('template', $r['source']);
+            $this->assertSame(0, $r['credits']);
+        }
     }
 }

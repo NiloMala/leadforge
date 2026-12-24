@@ -35,6 +35,9 @@ return [
     'ai' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('LEADFORGE_AI_MODEL', 'claude-haiku-5-5'),
+        // O modelo raciocina antes de escrever e esse raciocinio conta no max_tokens: teto folgado + esforco baixo.
+        'effort' => env('LEADFORGE_AI_EFFORT', 'low'),
+        'message_max_tokens' => 4000,
         'timeout' => 25,
         'site_copy_timeout' => 40,
     ],
